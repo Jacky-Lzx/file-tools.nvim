@@ -79,6 +79,13 @@ TREE                                                         *file-tools-tree*
     ?                       Show keys.
     /                       Native Neovim filename search.
 
+With optional input-tools.nvim, r opens a Vim-mode input and selects the file
+stem, with the cursor at the start. Directory prefixes and suffixes remain
+editable. The last extension is retained; .tar.* compound suffixes are retained
+together. Dotfiles without another dot and extensionless names are selected in
+full, as are directory names. Without input-tools, the existing vim.ui.input
+provider receives the complete path as a string. New-file prompts are unchanged.
+
 Each tab has its own tree. Only expanded directories are scanned; directory
 symlinks are not traversed. Tree roots do not change cwd. Files open in the
 editing window, preserving the tree. Watchers refresh visible directories,

@@ -154,6 +154,43 @@ h.test("create, rename, delete and cancelled prompts", function()
   vim.ui.input, vim.ui.select = input, choose
 end)
 
+h.test("rename selects the basename and retains path/suffix without a global provider", function()
+  local path = require("file_tools.path")
+  for _, case in ipairs({
+    { "main.lua", "main", ".lua" },
+    { ".gitignore", ".gitignore", "" },
+    { "README", "README", "" },
+    { "archive.tar.gz", "archive", ".tar.gz" },
+    { "foo.test.lua", "foo.test", ".lua" },
+    { "中文.tex", "中文", ".tex" },
+  }) do
+    h.eq(
+      { "/project/", { text = case[2], selected = true }, case[3] },
+      path.rename_default("/project/" .. case[1], false)
+    )
+  end
+  h.eq(
+    { "/project/", { text = "dir.name", selected = true }, "" },
+    path.rename_default("/project/dir.name", true)
+  )
+  local old = package.loaded["input-tools"]
+  local captured
+  package.loaded["input-tools"] = {
+    input = function(opts, callback)
+      captured = opts
+      callback(nil)
+    end,
+  }
+  local state = tree.state()
+  select(state, h.root .. "/a.txt")
+  key("r")
+  h.eq(true, captured.vim_mode)
+  h.eq("file", captured.completion)
+  h.eq(path.rename_default(h.root .. "/a.txt", false), captured.default)
+  assert(vim.uv.fs_stat(h.root .. "/a.txt"))
+  package.loaded["input-tools"] = old
+end)
+
 h.test("filesystem watcher updates the tree", function()
   local state = tree.state()
   h.write(h.root .. "/watched.txt")

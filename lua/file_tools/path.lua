@@ -15,6 +15,20 @@ function M.absolute(path)
   return (vim.uv.fs_realpath(parent) or parent):gsub("/$", "") .. "/" .. suffix
 end
 
+-- Keep the directory and suffix editable while selecting the rename target.
+function M.rename_default(name, directory)
+  local base = vim.fs.basename(name)
+  local stem, suffix = base, ""
+  if not directory then
+    stem, suffix = base:match("^(.+)(%.tar%.[^.]+)$")
+    if not stem then
+      stem, suffix = base:match("^(.+)(%.[^.]+)$")
+    end
+    stem, suffix = stem or base, suffix or ""
+  end
+  return { name:sub(1, #name - #base), { text = stem, selected = true }, suffix }
+end
+
 function M.contains(root, path)
   return root == path or path:sub(1, #root + (root == "/" and 0 or 1)) == root .. (root == "/" and "" or "/")
 end

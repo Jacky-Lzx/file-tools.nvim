@@ -304,8 +304,16 @@ local function operate(state, action)
     return
   end
   local captured = node.path
-  local function input(prompt, default, callback)
-    vim.ui.input({ prompt = prompt, default = default, completion = "file" }, function(value)
+  local function input(prompt, default, callback, fragments)
+    local provider, opts = vim.ui.input, { prompt = prompt, default = default, completion = "file" }
+    if fragments then
+      local ok, tools = pcall(require, "input-tools")
+      if ok and type(tools) == "table" and type(tools.input) == "function" then
+        provider = tools.input
+        opts.vim_mode, opts.position, opts.default = true, "cursor", fragments
+      end
+    end
+    provider(opts, function(value)
       if not value or value == "" then
         return
       end
@@ -333,7 +341,7 @@ local function operate(state, action)
         reveal(state, event.to)
       end
       return event, err
-    end)
+    end, path.rename_default(captured, node.directory))
   elseif action == "delete" then
     vim.ui.select(
       { "Cancel", "Delete permanently" },
