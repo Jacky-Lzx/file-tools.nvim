@@ -69,3 +69,34 @@ run `python3 scripts/sync-test-runner.py --check` there to detect drift, or use
 README Lua syntax, help entry points and isolated native setup. It does not
 download dependencies or write generated tags into the checkout. The canonical
 checker is maintained with the shared runner in plugin-tools.nvim.
+
+## Caller-supplied configuration scenarios
+
+The default PTY case runs with `-u NONE` and owns its standalone plugin setup.
+An external configuration can reuse the filesystem and rendered workflow checks
+by passing explicit inputs to `tests/tui.py`:
+
+- `FILE_TOOLS_CONFIGURED=1` and `FILE_TOOLS_CONFIG_INIT`: the configuration's init file.
+- `FILE_TOOLS_CONFIG_SETUP`: an optional Lua script run with `--cmd`, before init.
+- `FILE_TOOLS_INTEGRATED=1` and `FILE_TOOLS_TEST_ADAPTER`: a Lua file returning the
+  callback table below for configured cross-plugin scenarios.
+
+Paths are resolved before starting Neovim; missing inputs fail immediately.
+The adapter supplies these functions:
+
+- `before_open()`: validate configuration-specific selection and cold startup state.
+- `after_open()`: validate registration/capabilities after the initial source file
+  opens; startup-dashboard scenarios do not call this hook.
+- `actions()`: return nonempty terminal-byte strings under `toggle`, `files`,
+  `reveal` and `cwd`, after startup mappings are ready.
+
+The caller resolves its own action IDs and checks effective mappings. File-tools
+continues to assert filesystem changes, rendered cells, focus, preview behavior,
+dashboard handoff and cleanup. The driver does not import the caller's plugin
+manager or assume internal test paths. Configuration fixtures, service stubs and
+lockfile isolation remain the caller's responsibility through its setup and
+inherited environment. No personal configuration directory is assumed.
+
+Additional flags select theme, image, highlighting and dashboard scenarios as
+described in `doc/file-tools.txt`. These are registered by the calling
+configuration's suite rather than the standalone plugin's default tests.

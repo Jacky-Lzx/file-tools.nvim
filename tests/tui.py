@@ -27,6 +27,22 @@ dashboard_test = os.environ.get("FILE_TOOLS_DASHBOARD_TEST")
 assert not integrated or configured, "Integrated acceptance requires FILE_TOOLS_CONFIGURED=1"
 assert not dashboard_test or integrated, "Dashboard acceptance requires the actual configured integrations"
 assert not highlight_test or integrated, "TeX highlighting acceptance requires the actual configured integrations"
+def input_path(name, required=False):
+    value = os.environ.get(name)
+    if not value:
+        if required:
+            raise ValueError(name + " is required")
+        return None
+    path = Path(value).expanduser().resolve()
+    if not path.is_file():
+        raise ValueError(name + " must name an existing file: " + str(path))
+    return str(path)
+
+
+config_init = input_path("FILE_TOOLS_CONFIG_INIT", required=True) if configured else None
+config_setup = input_path("FILE_TOOLS_CONFIG_SETUP") if configured else None
+adapter = input_path("FILE_TOOLS_TEST_ADAPTER", required=True) if integrated else None
+
 with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
     fixture = Path(temporary).resolve()
     (fixture / "src").mkdir()
@@ -52,19 +68,18 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 140, 0, 0))
     env = dict(os.environ, TERM="xterm-256color", FILE_TOOLS_ROOT=str(root),
                FILE_TOOLS_FIXTURE=str(fixture), XDG_STATE_HOME=str(fixture / "state"),
-               XDG_CACHE_HOME=str(fixture / "cache"), NVIM_LOG_FILE=str(fixture / "nvim.log"),
-               NVIM_SMOKE_TEST="1", NVIM_PLUGIN_LOCKFILE=str(fixture / "plugin-tools-lock.json"))
+               XDG_CACHE_HOME=str(fixture / "cache"), NVIM_LOG_FILE=str(fixture / "nvim.log"))
     if image_test:
         env.update(TERM="xterm-kitty", KITTY_WINDOW_ID="file-tools-pty-test")
         for name in ("TMUX", "ZELLIJ", "SSH_CONNECTION", "SSH_TTY"):
             env.pop(name, None)
-    config_root = Path(env.get("NVIM_CONFIG_ROOT", Path.home() / ".config/nvim"))
-    init = str(config_root / "init.lua") if configured else "NONE"
+    init = config_init or "NONE"
     setup = []
-    if configured:
-        env.update(NVIM_CONFIG_ROOT=str(config_root), NVIM_TEST_TMP=str(fixture))
-        shutil.copyfile(config_root / "plugin-tools-lock.json", env["NVIM_PLUGIN_LOCKFILE"])
-        setup = ["--cmd", "lua dofile(vim.env.NVIM_CONFIG_ROOT .. '/tests/setup.lua')"]
+    if config_setup:
+        env["FILE_TOOLS_CONFIG_SETUP"] = config_setup
+        setup = ["--cmd", "lua dofile(vim.env.FILE_TOOLS_CONFIG_SETUP)"]
+    if adapter:
+        env["FILE_TOOLS_TEST_ADAPTER"] = adapter
     child = subprocess.Popen([env.get("NVIM_BIN", "nvim"), "--cmd", "let g:loaded_wakatime=1", *setup, "-u", init,
                               "-i", "NONE", "-n", "-c", "luafile " + str(root / "tests/tui.lua")],
                              stdin=slave, stdout=slave, stderr=slave, env=env, cwd=fixture)

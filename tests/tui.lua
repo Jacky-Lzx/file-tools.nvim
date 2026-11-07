@@ -17,13 +17,14 @@ end
 vim.opt.swapfile = false
 vim.o.hidden = true
 vim.o.laststatus = 2
+local adapter
 if integrated then
-  local plugins = require("config.plugins").nodes()
-  assert(plugins["file-tools.nvim"], "File-tools is not selected")
-  assert(not package.loaded["file_tools.tree"], "File tree loaded before first use")
-  for _, name in ipairs({ "nvim-tree.lua", "nvim-lsp-file-operations", "yazi.nvim" }) do
-    assert(not plugins[name], "Replaced file plugin is still configured: " .. name)
+  adapter = dofile(assert(vim.env.FILE_TOOLS_TEST_ADAPTER, "FILE_TOOLS_TEST_ADAPTER is required"))
+  assert(type(adapter) == "table", "Test adapter must return a table")
+  for _, name in ipairs({ "before_open", "after_open", "actions" }) do
+    assert(type(adapter[name]) == "function", "Test adapter needs " .. name .. "()")
   end
+  adapter.before_open()
   vim.cmd.cd(vim.fn.fnameescape(fixture))
 else
   require("file_tools").setup({ tree = { follow = true } })
@@ -32,11 +33,7 @@ if not dashboard_test then
   vim.cmd.edit(vim.fn.fnameescape(fixture .. "/current.txt"))
 end
 if integrated and not dashboard_test then
-  assert(require("config.plugins").initialized("file-tools.nvim"), "File command registration is missing")
-  assert(not package.loaded["file_tools.tree"], "Capabilities initialized the tree")
-  local capabilities = vim.lsp.config["*"].capabilities
-  assert(capabilities.workspace.fileOperations.willRename)
-  assert(capabilities.textDocument.completion.completionItem.snippetSupport)
+  adapter.after_open()
 end
 local origin = api.nvim_get_current_win()
 local picker
@@ -260,14 +257,13 @@ vim.api.nvim_create_autocmd("VimEnter", {
     vim.schedule(function()
       local actions = {}
       if integrated then
-        local resolver = dofile(vim.env.NVIM_CONFIG_ROOT .. "/tests/actions.lua")
-        for key, id in pairs({
-          toggle = "files.tree",
-          files = "selection.files",
-          reveal = "files.reveal",
-          cwd = "files.cwd",
-        }) do
-          actions[key] = resolver.input(id)
+        actions = adapter.actions()
+        assert(type(actions) == "table", "Test adapter actions() must return a table")
+        for _, name in ipairs({ "toggle", "files", "reveal", "cwd" }) do
+          assert(
+            type(actions[name]) == "string" and actions[name] ~= "",
+            "Missing terminal input for " .. name
+          )
         end
       end
       vim.fn.writefile({ vim.json.encode(actions) }, fixture .. "/ready")
