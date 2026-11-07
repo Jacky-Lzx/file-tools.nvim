@@ -311,6 +311,16 @@ local function operate(state, action)
       if ok and type(tools) == "table" and type(tools.input) == "function" then
         provider = tools.input
         opts.vim_mode, opts.position, opts.default = true, "cursor", fragments
+        opts.hints = true
+        opts.validate = function(value)
+          local event, err = require("file_tools.operations").check_rename(captured, value)
+          return event ~= nil or err
+        end
+        opts.change_delay = 40
+        opts.on_change = function(value, context)
+          local ok, destination = pcall(path.absolute, value)
+          context.set_status(ok and destination ~= captured and ("Destination: " .. destination) or nil)
+        end
       end
     end
     provider(opts, function(value)
@@ -336,6 +346,13 @@ local function operate(state, action)
     report("select a child of the root")
   elseif action == "rename" then
     input("Move to: ", captured, function(value)
+      local checked, failure = ops.check_rename(captured, value)
+      if not checked then
+        return nil, failure
+      end
+      if checked.path == checked.to then
+        return checked
+      end
       local event, err = ops.rename(captured, value)
       if event and valid(state) then
         reveal(state, event.to)

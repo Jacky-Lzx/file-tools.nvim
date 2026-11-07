@@ -86,6 +86,11 @@ together. Dotfiles without another dot and extensionless names are selected in
 full, as are directory names. Without input-tools, the existing vim.ui.input
 provider receives the complete path as a string. New-file prompts are unchanged.
 
+Rename inputs now show invalid destinations before closing. Preflight checks are
+read-only and final filesystem/LSP validation still runs when applying. An
+unchanged destination is a no-op. Drafts preview the normalized destination;
+errors take precedence over previews and mode hints. No file is moved by typing.
+
 Each tab has its own tree. Only expanded directories are scanned; directory
 symlinks are not traversed. Tree roots do not change cwd. Files open in the
 editing window, preserving the tree. Watchers refresh visible directories,

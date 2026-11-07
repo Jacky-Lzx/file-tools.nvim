@@ -187,6 +187,20 @@ h.test("rename selects the basename and retains path/suffix without a global pro
   h.eq(true, captured.vim_mode)
   h.eq("file", captured.completion)
   h.eq(path.rename_default(h.root .. "/a.txt", false), captured.default)
+  h.eq(true, captured.hints)
+  h.eq(true, captured.validate(h.root .. "/a.txt"))
+  h.eq(true, captured.validate(h.root .. "/new-name.txt"))
+  assert(type(captured.validate(h.root .. "/b.txt")) == "string")
+  assert(type(captured.validate("")) == "string")
+  assert(type(captured.validate(h.root .. "/missing/child.txt")) == "string")
+  local status
+  captured.on_change(h.root .. "/new-name.txt", {
+    set_status = function(value)
+      status = value
+    end,
+  })
+  assert(status:find("new-name.txt", 1, true))
+  assert(not vim.uv.fs_stat(h.root .. "/new-name.txt"), "preflight/preview wrote a file")
   assert(vim.uv.fs_stat(h.root .. "/a.txt"))
   package.loaded["input-tools"] = old
 end)
