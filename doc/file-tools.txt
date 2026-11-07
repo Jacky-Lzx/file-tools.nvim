@@ -1,12 +1,45 @@
-*file-tools.txt*  File operations and tree
+*file-tools.txt*	File operations, a tab-local tree and reusable path workflows.
 
-Requirements: Neovim 0.11+. No external program dependencies.
-Optional dependency: theme-tools.nvim for shared semantic colors.
-Optional dependency: nvim-web-devicons for file type icons and colors.
-Optional dependency: image-tools.nvim for image and PDF previews.
-No mappings, netrw replacement, cwd changes or LSP configuration are automatic.
+==============================================================================
+CONTENTS                                                          *file-tools*
 
-COMMAND                                                        *:FileTools*
+  Quick start         |file-tools-quickstart|
+  Commands            |file-tools-commands|
+  Options             |file-tools-options|
+  Lua API             |file-tools-api|
+  Lifecycle           |file-tools-lifecycle|
+  Troubleshooting     |file-tools-troubleshooting|
+
+==============================================================================
+QUICK START                                            *file-tools-quickstart*
+
+Requires Neovim 0.11+. No mandatory plugin dependencies. Theme, file icons and
+image previews have optional providers.
+
+>lua
+    require("file_tools").setup({})
+<
+
+The example above selects a small working setup. Full defaults, options and
+feature contracts are documented in this reference. Public installation and
+package-manager examples are in README.md.
+
+==============================================================================
+TROUBLESHOOTING                                   *file-tools-troubleshooting*
+
+Check the minimum Neovim version and feature dependencies first. Run
+:checkhealth file_tools to inspect availability. Global mappings shown in the
+README are configuration examples unless explicitly documented as plugin
+defaults. Keep one owner for each overridden UI or mapping.
+
+Requirements: Neovim 0.11+. No external program dependencies. Optional
+dependency: theme-tools.nvim for shared semantic colors. Optional dependency:
+nvim-web-devicons for file type icons and colors. Optional dependency:
+image-tools.nvim for image and PDF previews. No mappings, netrw replacement,
+cwd changes or LSP configuration are automatic.
+
+COMMAND                                                  *file-tools-commands*
+                                                                  *:FileTools*
 
     :FileTools [toggle|open] [directory]
     :FileTools close
@@ -15,20 +48,22 @@ COMMAND                                                        *:FileTools*
     :FileTools create path       Trailing / creates a directory.
     :FileTools rename path       Move the current file buffer to path.
 
-The argument after the action is one literal path, including spaces. Do not add
-shell quotes. Commands report errors through vim.notify. Lua operations return
-an event or nil, error. Use the tree's d mapping for confirmed deletion.
+The argument after the action is one literal path, including spaces. Do not
+add shell quotes. Commands report errors through vim.notify. Lua operations
+return an event or nil, error. Use the tree's d mapping for confirmed
+deletion.
 
 Toggle keeps focus and cursor position in the current window when opening the
 tree. With tree.follow enabled (the default), opening also expands and selects
 the current file, using its parent as root if outside the tree root. Open and
 find focus the tree. Use <C-w>h to enter a tree on the left.
 
-TREE                                                     *file-tools-tree*
+TREE                                                         *file-tools-tree*
 
     <CR>, l, double-click   Open a file or toggle a directory.
     h                       Collapse directory or select parent.
-    <Tab>                   Open a single floating preview; focus stays in Files.
+    <Tab>                   Open a single floating preview; focus stays in
+        Files.
     P                       Toggle preview that follows the selection.
     <Esc>                   Close preview.
     s / S / t               Vertical split / horizontal split / tab.
@@ -46,51 +81,52 @@ TREE                                                     *file-tools-tree*
 
 Each tab has its own tree. Only expanded directories are scanned; directory
 symlinks are not traversed. Tree roots do not change cwd. Files open in the
-editing window, preserving the tree. Watchers refresh visible directories, with
-a limit of 64 watchers per tree. R refreshes when watchers are unavailable.
-An entry limit bounds rendering; narrow the root if it is reached. Unreadable
-directories are displayed as errors. Closing the tree releases its resources.
+editing window, preserving the tree. Watchers refresh visible directories,
+with a limit of 64 watchers per tree. R refreshes when watchers are
+unavailable. An entry limit bounds rendering; narrow the root if it is
+reached. Unreadable directories are displayed as errors. Closing the tree
+releases its resources.
 
-FLOATING PREVIEW                                       *file-tools-preview*
+FLOATING PREVIEW                                          *file-tools-preview*
 
 Press <Tab> to preview the selected file in a nonfocusable float beside Files.
-Repeated <Tab> keeps it open; moving to another file closes this single preview.
-P toggles following preview, which updates as the selection moves. P on a single
-preview enables following; <Tab> returns to single preview. <Esc>, leaving Files
-(including opening a file) or closing the tree releases the window and renderer.
-Selecting a directory closes any open preview. <Tab> and P do nothing on
-directories, including the root row.
-Terminal resizing adjusts the float and reuses uploaded image pixels.
+Repeated <Tab> keeps it open; moving to another file closes this single
+preview. P toggles following preview, which updates as the selection moves. P
+on a single preview enables following; <Tab> returns to single preview. <Esc>,
+leaving Files (including opening a file) or closing the tree releases the
+window and renderer. Selecting a directory closes any open preview. <Tab> and
+P do nothing on directories, including the root row. Terminal resizing adjusts
+the float and reuses uploaded image pixels.
 
 Text previews read at most 256 KiB, display up to 500 lines and truncate lines
-to 2000 bytes. Other binary files show a placeholder.
-Previews use the file on disk and do not modify files or editor buffers.
-Text highlighting uses installed Tree-sitter parsers and runtime queries,
-falling back to Vim syntax when unavailable. The preview sets 'filetype' without
-running FileType handlers or attaching language servers. LSP semantic tokens
-and editor-specific decorations are not copied from editing buffers.
+to 2000 bytes. Other binary files show a placeholder. Previews use the file on
+disk and do not modify files or editor buffers. Text highlighting uses
+installed Tree-sitter parsers and runtime queries, falling back to Vim syntax
+when unavailable. The preview sets 'filetype' without running FileType
+handlers or attaching language servers. LSP semantic tokens and
+editor-specific decorations are not copied from editing buffers.
 
 Images and PDF page one use the optional image-tools.nvim embedded render API.
-Configure it in your plugin manager; lazy loading is supported. Rendering needs
-a Kitty graphics compatible terminal with 'termguicolors'. Image conversion uses
-image-tools' configured tools: ImageMagick, with Ghostscript for PDFs. Errors or
-missing dependencies appear in the preview instead of opening binary data.
-PDF requests use fit_pixels=true and render_scale=2: vectors are rasterized to
-the float's pixel box at 2x sampling, using terminal cell pixels or the cell_size
-fallback. This avoids enlarging a low-resolution image of a small cropped PDF.
-Targets use 64-pixel buckets within image-tools' pixel/dimension limits. Smaller
-windows reuse pixels; larger windows upgrade detail. Image-tools must support
-fit_pixels.
-Adaptive PDF previews require pdfinfo (Poppler) for page dimensions/rotation.
-Rapid selection changes discard pending work and reject stale draws/errors.
+Configure it in your plugin manager; lazy loading is supported. Rendering
+needs a Kitty graphics compatible terminal with 'termguicolors'. Image
+conversion uses image-tools' configured tools: ImageMagick, with Ghostscript
+for PDFs. Errors or missing dependencies appear in the preview instead of
+opening binary data. PDF requests use fit_pixels=true and render_scale=2:
+vectors are rasterized to the float's pixel box at 2x sampling, using terminal
+cell pixels or the cell_size fallback. This avoids enlarging a low-resolution
+image of a small cropped PDF. Targets use 64-pixel buckets within image-tools'
+pixel/dimension limits. Smaller windows reuse pixels; larger windows upgrade
+detail. Image-tools must support fit_pixels. Adaptive PDF previews require
+pdfinfo (Poppler) for page dimensions/rotation. Rapid selection changes
+discard pending work and reject stale draws/errors.
 
-File/folder icons are enabled by default; use a Nerd Font in your terminal.
-If nvim-web-devicons is available, file icons and colors come from its filename
+File/folder icons are enabled by default; use a Nerd Font in your terminal. If
+nvim-web-devicons is available, file icons and colors come from its filename
 and extension lookup, including user overrides. Otherwise a generic file icon
 is used. Folder icons reflect open/closed state and use FileToolsDirectory.
 Set tree.icons=false to hide icons and avoid loading the provider.
 
-LUA API                                                   *file-tools-api*
+LUA API                                                       *file-tools-api*
 >
     local files = require("file_tools")
     files.setup({})
@@ -113,22 +149,23 @@ cwd, then at the nearest Git root. Missing paths fall back to cwd. Absolute
 paths and URI schemes pass through; ~/ expands to the home directory. Other
 characters remain literal.
 
-open_at_cursor() uses <cfile> or the active characterwise, linewise or blockwise
-Visual selection, respecting 'selection'. It leaves Visual mode and calls the
-opener synchronously, returning true or nil,error and notifying on failure.
-Neither API opens the tree or queries LSP document links.
+open_at_cursor() uses <cfile> or the active characterwise, linewise or
+blockwise Visual selection, respecting 'selection'. It leaves Visual mode and
+calls the opener synchronously, returning true or nil,error and notifying on
+failure. Neither API opens the tree or queries LSP document links.
 
-The default backend is vim.ui.open. setup({ opener = function(target) ... end })
-overrides it; return a truthy value on launch success, or nil/false,error on
-failure. Optional mappings, owned by the caller: >
-    vim.keymap.set({ "n", "x" }, "go", require("file_tools").open_at_cursor)
+The default backend is vim.ui.open. setup({ opener = function(target) ... end
+}) overrides it; return a truthy value on launch success, or nil/false,error
+on failure. Optional mappings, owned by the caller: > vim.keymap.set({ "n",
+"x" }, "go", require("file_tools").open_at_cursor)
 <
-setup() is optional. It registers the command and configures defaults; UI modules
-load only when used. No global key mappings are installed. Paths are normalized
-to absolute paths, resolving parent symlinks while preserving leaf symlinks.
-Parent directories must exist. Destinations must be absent, including conflicting
-buffers. Directory self-moves and cross-device moves are refused. Symlink copies
-retain the link; copying a directory stages content in a sibling temporary path.
+setup() is optional. It registers the command and configures defaults; UI
+modules load only when used. No global key mappings are installed. Paths are
+normalized to absolute paths, resolving parent symlinks while preserving leaf
+symlinks. Parent directories must exist. Destinations must be absent,
+including conflicting buffers. Directory self-moves and cross-device moves are
+refused. Symlink copies retain the link; copying a directory stages content in
+a sibling temporary path.
 
 Rename retains buffer identity, unsaved text and undo history without saving.
 The next ordinary :write works. Buffers with matching BufWriteCmd handlers are
@@ -140,60 +177,65 @@ Delete refuses dirty buffers. A nonempty directory requires recursive=true.
 Tree deletion asks for confirmation with Cancel as the first choice. Deletion
 is permanent; it is not a trash or undo service. Window layout is retained.
 
-LSP                                                       *file-tools-lsp*
+LSP                                                           *file-tools-lsp*
 
 Merge files.capabilities() into the capabilities passed to each server BEFORE
 starting it. setup() does not patch existing clients. Static and dynamic file
 operation registrations select recipients by workspace, URI scheme, glob,
 file/folder kind and case option. Rename considers both old and new paths.
 
-Will-file requests finish before mutation. Timeout, error, stale text, unsupported
-resource/annotated edits or multiple responses targeting the same document abort
-the operation. Supported text edits preserve each client's encoding and remain
-unsaved. Changed buffers are rechecked after requests. A failed filesystem
-mutation restores applied text; undo history from the attempted edit may remain.
-Recursive deletion can be partially completed on a filesystem failure. Operations
-are not atomic transactions. Copy sends didCreate only.
+Will-file requests finish before mutation. Timeout, error, stale text,
+unsupported resource/annotated edits or multiple responses targeting the same
+document abort the operation. Supported text edits preserve each client's
+encoding and remain unsaved. Changed buffers are rechecked after requests. A
+failed filesystem mutation restores applied text; undo history from the
+attempted edit may remain. Recursive deletion can be partially completed on a
+filesystem failure. Operations are not atomic transactions. Copy sends
+didCreate only.
 
 After mutation, buffers synchronize and matching servers receive did-file
-notifications. Rename detaches/reattaches open documents using public Neovim APIs
-so servers receive didClose/didOpen under the correct URI.
+notifications. Rename detaches/reattaches open documents using public Neovim
+APIs so servers receive didClose/didOpen under the correct URI.
 
-OTHER FILE FRONTENDS                                   *file-tools-reconcile*
+OTHER FILE FRONTENDS                                    *file-tools-reconcile*
 >
     files.reconcile({ kind = "Rename", path = old, to = new })
     files.reconcile({ kind = "Delete", path = deleted, directory = true })
     files.reconcile({ kind = "Create", path = created })
 <
-Call only after a completed external operation. reconcile returns true or
-nil, error. It never mutates the filesystem and sends did-file notifications
-only. Normal create/rename/delete/copy return an event or nil, error.
-External deletion keeps dirty text as an unnamed buffer and records the old
-name in b:file_tools_deleted_path. For deleted folders, supply directory=true
-if the folder kind cannot be inferred from open descendants.
+Call only after a completed external operation. reconcile returns true or nil,
+error. It never mutates the filesystem and sends did-file notifications only.
+Normal create/rename/delete/copy return an event or nil, error. External
+deletion keeps dirty text as an unnamed buffer and records the old name in
+b:file_tools_deleted_path. For deleted folders, supply directory=true if the
+folder kind cannot be inferred from open descendants.
 
 Successful changes emit User FileToolsChanged with ev.data containing kind
-(Create/Rename/Delete), absolute path, optional to, directory, and external=true
-for reconciled operations. Copy emits Create. Tree views subscribe to this event.
+(Create/Rename/Delete), absolute path, optional to, directory, and
+external=true for reconciled operations. Copy emits Create. Tree views
+subscribe to this event.
 
-SHARED THEMES                                             *file-tools-theme*
+SHARED THEMES                                               *file-tools-theme*
 
-When theme-tools.nvim is loaded, File-tools subscribes to its shared palette via
-on_change("file-tools.tree", callback). It follows managed theme switches,
+When theme-tools.nvim is loaded, File-tools subscribes to its shared palette
+via on_change("file-tools.tree", callback). It follows managed theme switches,
 scheduled direct :colorscheme changes, transparency, palette overrides and
 refresh_palette(). The tree retains its buffer, folds and cursor. The shared
-subscription survives repeated theme-tools setup and supports later loading via
-User ThemeToolsReady. No theme manager or colorscheme is initialized by File-tools.
+subscription survives repeated theme-tools setup and supports later loading
+via User ThemeToolsReady. No theme manager or colorscheme is initialized by
+File-tools.
 
 Declare theme-tools.nvim as a plugin dependency to load its service first, or
-keep your existing theme-tools setup. Without it, standard highlight links work
-standalone. This is an optional dependency; file operations do not use it.
+keep your existing theme-tools setup. Without it, standard highlight links
+work standalone. This is an optional dependency; file operations do not use
+it.
 
     FileToolsRoot             ui.accent (bold)
     FileToolsDirectory        palette.blue
     FileToolsFile             ui.fg
     FileToolsSymlink          palette.cyan
-    FileToolsNormal           ui.fg / ui.bg (including transparent backgrounds)
+    FileToolsNormal           ui.fg / ui.bg (including transparent
+        backgrounds)
     FileToolsCursorLine       ui.cursorline_bg
     FileToolsWinSeparator     ui.border / ui.bg
     FileToolsError, Warn       diagnostic.error / diagnostic.warn
@@ -201,7 +243,8 @@ standalone. This is an optional dependency; file operations do not use it.
 Window-local winhighlight maps the tree's normal background, cursor line and
 separator to these groups. Standard editor highlight groups remain unchanged.
 
-CONFIGURATION                                           *file-tools-config*
+CONFIGURATION                                             *file-tools-options*
+                                                           *file-tools-config*
 >
     require("file_tools").setup({
       lsp = { enabled = true, timeout_ms = 1500 },
@@ -212,5 +255,138 @@ CONFIGURATION                                           *file-tools-config*
     })
 <
 tree.side is left or right. Use :checkhealth file_tools for diagnostics.
+
+==============================================================================
+LUA API                                         *file-tools-reference-lua-api*
+
+>lua
+    local files = require("file_tools")
+    files.setup({})
+    files.open({ root = "/project", focus = false })
+    files.find()
+    files.close()
+
+    local event, err = files.create("/project/new.lua")
+    files.create("/project/assets", { directory = true })
+    files.rename("/project/new.lua", "/project/main.lua")
+    files.copy("/project/assets", "/project/assets-copy")
+    files.delete("/project/assets-copy", { recursive = true })
+<
+
+`files.toggle()` opens without taking focus; pass `focus = true` to enter it.
+`files.open()` and `files.find()` focus the tree unless `focus = false` is
+passed.
+
+Create, rename, copy and delete return an event or `nil, error`. Parents must
+already exist, destinations must be absent, and deleting a dirty buffer is
+refused. Directory renames retain buffer identity, unsaved text and undo
+history. Renaming does not save files. Ordinary `:write` works afterwards.
+Buffers with custom `BufWriteCmd` handlers cannot be renamed. Copy retains
+symlinks without traversing them and stages content before installing the
+destination. Cross-device moves are refused by the filesystem; there is no
+copy-and-delete fallback.
+
+Merge `files.capabilities()` into the capabilities passed to your language
+servers before starting them. `setup()` does not modify your LSP clients.
+Static and dynamic file-operation registrations, workspace roots, URI scheme,
+file/folder globs and case options select recipients. Will-file requests are
+bounded and fail closed. Their text edits are applied before filesystem
+changes and remain unsaved. Resource/annotated edits and multiple responses
+editing the same document are refused. A failed mutation restores applied
+buffer text; a recursive deletion can still be partially completed if the
+filesystem fails. These operations are not filesystem transactions.
+
+`files.reconcile({ kind = "Rename", path = old, to = new })` synchronizes an
+already-completed external operation. `Create` and `Delete` use `path`. This
+sends only did-file notifications. External deletions preserve dirty text as
+an unnamed buffer with `b:file_tools_deleted_path` recording its former name.
+
+Successful operations emit `User FileToolsChanged`, with the event in
+`ev.data`: `kind` (`Create`, `Rename`, `Delete`), absolute `path`, optional
+`to`, `directory`, and `external` for reconciled operations. Copies emit
+`Create`.
+
+==============================================================================
+CONFIGURATION AND CHECKS       *file-tools-reference-configuration-and-checks*
+
+>lua
+    require("file_tools").setup({
+      lsp = { enabled = true, timeout_ms = 1500 },
+      tree = {
+        width = 40, side = "left", show_hidden = false,
+        follow = true, max_entries = 5000, icons = true,
+      },
+    })
+<
+
+`:help file-tools` documents the APIs, events, safeguards and limitations.
+`:checkhealth file_tools` checks dependencies. Run:
+
+>
+    bash tests/run.sh                         # core, tree, icons, themes, preview and real PTY
+    stylua --check lua plugin tests/*.lua
+    python3 tests/tui.py                      # real PTY tree interaction
+    FILE_TOOLS_CONFIGURED=1 python3 tests/tui.py # current Neovim configuration
+    FILE_TOOLS_THEME_TEST=1 python3 tests/tui.py # real theme switches in the visible tree
+    FILE_TOOLS_CONFIGURED=1 FILE_TOOLS_INTEGRATED=1 FILE_TOOLS_THEME_TEST=1 python3 tests/tui.py # actual configured tree/reveal/cwd actions
+    FILE_TOOLS_IMAGE_TEST=1 python3 tests/tui.py # real image/PDF conversion + Kitty protocol responder
+    FILE_TOOLS_CONFIGURED=1 FILE_TOOLS_INTEGRATED=1 FILE_TOOLS_IMAGE_TEST=1 python3 tests/tui.py # configured media previews
+    FILE_TOOLS_CONFIGURED=1 FILE_TOOLS_INTEGRATED=1 FILE_TOOLS_HIGHLIGHT_TEST=1 python3 tests/tui.py # compare rendered TeX highlighting
+    FILE_TOOLS_CONFIGURED=1 FILE_TOOLS_INTEGRATED=1 FILE_TOOLS_DASHBOARD_TEST=picker python3 tests/tui.py # startup dashboard + Files + Space sf
+    FILE_TOOLS_CONFIGURED=1 FILE_TOOLS_INTEGRATED=1 FILE_TOOLS_DASHBOARD_TEST=tree python3 tests/tui.py # startup dashboard + Files + Enter
+    nvim --headless -u NONE -i NONE -n -l tests/real_lsp.lua # installed TypeScript server
+<
+
+For a nonstandard TypeScript installation, set `FILE_TOOLS_TSSERVER` to its
+`lib/tsserver.js`. Basic tests and standalone PTY interactions run in CI on
+Neovim 0.11.5 and stable. Actual TypeScript-server tests remain local
+acceptance checks. Configured PTY checks use `NVIM_CONFIG_ROOT` (default
+`~/.config/nvim`) and that checkout's isolated test setup; they never start
+external LSP servers. The configuration suite owns registration of these
+cross-plugin workflows. Theme integration tests use the actual sibling
+`theme-tools.nvim` checkout; set `FILE_TOOLS_THEME_TOOLS` to use another
+checkout. Without it, the basic suite still checks standalone highlighting and
+reports the integration tests skipped. Icon tests also use the installed
+`nvim-web-devicons` checkout when available; set `FILE_TOOLS_DEVICONS` to use
+another checkout. Media PTY checks require the sibling `image-tools.nvim`
+checkout and its conversion tools; set `FILE_TOOLS_IMAGE_TOOLS` to use another
+checkout. They verify uploads, placements, resize reuse and cleanup through a
+deterministic Kitty protocol responder, rather than physical terminal pixels.
+Set `FILE_TOOLS_PDF_FIXTURE` to a local PDF to check the same pixel-target and
+resize behavior with that document.
+
+==============================================================================
+COMMAND OWNERSHIP                     *file-tools-reference-command-ownership*
+
+Commands belong to the plugin; choose global entry keys and short aliases in
+your configuration. Registration reports same-name conflicts without replacing
+user commands. Reconfiguration refreshes only commands still owned by this
+plugin, and cleanup preserves subsequent user replacements.
+
+==============================================================================
+SETUP CONTRACT                                          *file-tools-lifecycle*
+                                         *file-tools-reference-setup-contract*
+
+`setup(nil)` uses defaults. Configuration must be a table; caller-owned tables
+are copied before use. Invalid configuration types do not replace live
+handlers or commands. Repeating setup must not accumulate automatic
+registrations.
+
+`setup(opts)` resolves from fresh defaults. `dispose()` closes owned trees in
+all tabs, cancels pending privileged operations, releases tree watchers/theme
+subscriptions and unchanged owned commands, and resets options. User editing
+buffers and later command replacements remain untouched. Repeated disposal is
+safe; later setup/open installs the required tree handlers again.
+
+==============================================================================
+HEALTH AND INSPECTION             *file-tools-reference-health-and-inspection*
+
+Health reports actionable failures and a compact result for applicable checks.
+Disabled, optional and not-yet-activated features do not warn solely because
+they are inactive. Inspection does not configure plugins, start services or
+install dependencies.
+
+Test workflow (tests/README.md): registered suites, filtering, required
+fixtures and retained failure evidence.
 
 vim:tw=78:ts=8:noet:ft=help:norl:
