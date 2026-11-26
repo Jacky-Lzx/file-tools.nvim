@@ -171,8 +171,8 @@ The default backend is vim.ui.open. setup({ opener = function(target) ... end
 on failure. Optional mappings, owned by the caller: > vim.keymap.set({ "n",
 "x" }, "go", require("file_tools").open_at_cursor)
 <
-setup() is optional. It registers the command and configures defaults; UI
-modules load only when used. No global key mappings are installed. Paths are
+Call setup() to register the commands and apply options. UI modules load only
+when used. No global key mappings are installed. Paths are
 normalized to absolute paths, resolving parent symlinks while preserving leaf
 symlinks. Parent directories must exist. Destinations must be absent,
 including conflicting buffers. Directory self-moves and cross-device moves are
@@ -336,7 +336,7 @@ CONFIGURATION AND CHECKS       *file-tools-reference-configuration-and-checks*
 
 >
     bash tests/run.sh                         # core, tree, icons, themes, preview and real PTY
-    stylua --check lua plugin tests/*.lua
+    stylua --check lua tests/*.lua
     python3 tests/tui.py                      # real PTY tree interaction
     FILE_TOOLS_THEME_TEST=1 python3 tests/tui.py # real theme switches in the visible tree
     FILE_TOOLS_IMAGE_TEST=1 python3 tests/tui.py # real image/PDF conversion + Kitty protocol responder
