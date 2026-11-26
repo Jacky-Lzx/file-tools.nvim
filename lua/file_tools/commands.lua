@@ -1,68 +1,116 @@
 local M = {}
 
-function M.setup()
-  for _, action in ipairs({ "Read", "Write" }) do
-    require("file_tools.user_command").create("FileTools" .. action, function(args)
-      local ok, err = pcall(
-        require("file_tools")["privileged_" .. action:lower()],
-        args.args ~= "" and args.args or nil,
-        { force = args.bang }
-      )
-      if not ok then
-        vim.notify("file-tools: " .. tostring(err), vim.log.levels.ERROR)
-      end
-    end, { nargs = "?", bang = true, complete = "file", desc = "Read or write a file using sudo" })
-  end
-  require("file_tools.user_command").create("FileTools", function(args)
-    local sub, argument = args.args:match("^(%S+)%s*(.-)$")
-    sub = sub or "toggle"
-    argument = argument ~= "" and argument or nil
-    local files = require("file_tools")
-    local ok, err = pcall(function()
-      if sub == "toggle" then
-        files.toggle({ root = argument })
-      elseif sub == "open" then
-        files.open({ root = argument })
-      elseif sub == "close" then
-        files.close()
-      elseif sub == "find" then
-        files.find({ root = argument })
-      elseif sub == "refresh" then
-        require("file_tools.tree").refresh()
-      elseif sub == "create" then
-        assert(argument, "expected a path")
-        local event, failure = files.create(argument, { directory = argument:sub(-1) == "/" })
-        assert(event, failure)
-      elseif sub == "rename" then
-        assert(argument, "expected a destination path")
-        local event, failure = files.rename(vim.api.nvim_buf_get_name(0), argument)
-        assert(event, failure)
-      else
-        error("unknown FileTools action: " .. sub)
-      end
-    end)
+local function notify_error(err)
+  vim.notify("file-tools: " .. tostring(err), vim.log.levels.ERROR)
+end
+
+local function report_errors(run)
+  return function(args)
+    local ok, err = pcall(run, args)
     if not ok then
-      vim.notify("file-tools: " .. tostring(err), vim.log.levels.ERROR)
+      notify_error(err)
     end
-  end, {
-    nargs = "*",
-    desc = "File tree and operations",
-    complete = function(lead, line)
-      if line:match("^%s*FileTools%s+[^%s]*$") then
-        return vim.tbl_filter(function(item)
-          return item:sub(1, #lead) == lead
-        end, {
-          "toggle",
-          "open",
-          "close",
-          "find",
-          "refresh",
-          "create",
-          "rename",
-        })
-      end
-      return vim.fn.getcompletion(lead, "file")
+  end
+end
+
+local function action_path(args)
+  local path = args.args:match("^%S+%s*(.-)$")
+  return path ~= "" and path or nil
+end
+
+function M.setup()
+  local actions = {
+    {
+      name = "toggle",
+      run = report_errors(function(args)
+        require("file_tools").toggle({ root = action_path(args) })
+      end),
+    },
+    {
+      name = "open",
+      run = report_errors(function(args)
+        require("file_tools").open({ root = action_path(args) })
+      end),
+    },
+    {
+      name = "close",
+      run = report_errors(function()
+        require("file_tools").close()
+      end),
+    },
+    {
+      name = "find",
+      run = report_errors(function(args)
+        require("file_tools").find({ root = action_path(args) })
+      end),
+    },
+    {
+      name = "refresh",
+      run = report_errors(function()
+        require("file_tools.tree").refresh()
+      end),
+    },
+    {
+      name = "create",
+      run = report_errors(function(args)
+        local path = assert(action_path(args), "expected a path")
+        local event, failure = require("file_tools").create(path, { directory = path:sub(-1) == "/" })
+        assert(event, failure)
+      end),
+    },
+    {
+      name = "rename",
+      run = report_errors(function(args)
+        local path = assert(action_path(args), "expected a destination path")
+        local event, failure = require("file_tools").rename(vim.api.nvim_buf_get_name(0), path)
+        assert(event, failure)
+      end),
+    },
+  }
+
+  local group = require("base_tools.user_command").group("FileTools", {
+    default = "toggle",
+    actions = actions,
+    on_unknown = function(args)
+      notify_error("unknown FileTools action: " .. args.fargs[1])
     end,
+  }, {
+    desc = "File tree and operations",
+    context = require("file_tools.context"),
+  })
+
+  group[3].complete = function(lead, line)
+    if not line:match("^%s*FileTools%s+[^%s]*$") then
+      -- The argument is a single literal path, so completion must preserve its spaces.
+      return vim.fn.getcompletion(lead, "file")
+    end
+
+    local matches = {}
+    for _, action in ipairs(actions) do
+      if vim.startswith(action.name, lead) then
+        matches[#matches + 1] = action.name
+      end
+    end
+    return matches
+  end
+
+  local privileged = { nargs = "?", bang = true, complete = "file", desc = "Read or write a file using sudo" }
+  require("file_tools.user_command").create_many({
+    {
+      "FileToolsRead",
+      report_errors(function(args)
+        require("file_tools").privileged_read(args.args ~= "" and args.args or nil, { force = args.bang })
+      end),
+      privileged,
+    },
+    {
+      "FileToolsWrite",
+      report_errors(function(args)
+        require("file_tools").privileged_write(args.args ~= "" and args.args or nil, { force = args.bang })
+      end),
+      privileged,
+    },
+    group,
   })
 end
 

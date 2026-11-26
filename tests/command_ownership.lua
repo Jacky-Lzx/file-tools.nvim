@@ -23,7 +23,10 @@ local function exercise(buffer)
   create("OwnedCommandFixture", function() end, { desc = "same description" })
   local user = command()
   local ok, err = pcall(registry.create, "OwnedCommandFixture", function() end, { force = true }, buffer)
-  assert(not ok and tostring(err):find("Command already exists", 1, true))
+  assert(
+    not ok and err == "file-tools.nvim [user_command.create]: Command already exists: OwnedCommandFixture",
+    tostring(err)
+  )
   cleanup()
   registry.delete("OwnedCommandFixture", buffer)
   assert(vim.deep_equal(user, command()))
@@ -35,4 +38,42 @@ local function exercise(buffer)
 end
 exercise(nil)
 exercise(vim.api.nvim_get_current_buf())
-print("Command ownership: global/local scope, arguments, reload, conflict and stale cleanup passed")
+
+local plugin = require("file_tools")
+vim.api.nvim_create_user_command("FileTools", function() end, {})
+local existing = vim.api.nvim_get_commands({}).FileTools
+local ok, err = pcall(plugin.setup)
+assert(not ok and err == "file-tools.nvim [user_command.create_many]: Command already exists: FileTools", tostring(err))
+assert(vim.deep_equal(existing, vim.api.nvim_get_commands({}).FileTools))
+assert(vim.fn.exists(":FileToolsRead") == 0 and vim.fn.exists(":FileToolsWrite") == 0)
+vim.api.nvim_del_user_command("FileTools")
+
+plugin.setup()
+for _, name in ipairs({ "FileTools", "FileToolsRead", "FileToolsWrite" }) do
+  assert(vim.fn.exists(":" .. name) == 2, name)
+end
+
+local root = vim.fn.tempname()
+assert(vim.fn.mkdir(root) == 1)
+local original = root .. "/file with spaces.txt"
+local renamed = root .. "/renamed with spaces.txt"
+vim.cmd("FileTools create " .. original)
+assert(vim.uv.fs_stat(original))
+assert(vim.deep_equal(vim.fn.getcompletion("FileTools re", "cmdline"), { "refresh", "rename" }))
+assert(vim.deep_equal(vim.fn.getcompletion("FileTools open " .. root .. "/file", "cmdline"), { original }))
+
+vim.cmd("edit " .. vim.fn.fnameescape(original))
+vim.cmd("FileTools rename " .. renamed)
+assert(not vim.uv.fs_stat(original) and vim.uv.fs_stat(renamed))
+vim.cmd("FileTools")
+assert(require("file_tools.tree").state())
+vim.cmd("FileTools close")
+assert(not require("file_tools.tree").state())
+vim.cmd.bwipeout()
+vim.fn.delete(root, "rf")
+
+plugin.dispose()
+assert(
+  vim.fn.exists(":FileTools") == 0 and vim.fn.exists(":FileToolsRead") == 0 and vim.fn.exists(":FileToolsWrite") == 0
+)
+print("Commands: ownership, reload, conflict, cleanup, subcommand dispatch and literal paths passed")
