@@ -63,6 +63,4 @@ h.test("explicit theme overrides and restoration", function()
   tree.close()
 end)
 h.finish()
-print(
-  "file ownership: standalone and late palette, explicit styles/links, live tree, switches and rollback passed"
-)
+print("file ownership: standalone and late palette, explicit styles/links, live tree, switches and rollback passed")

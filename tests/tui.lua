@@ -61,8 +61,7 @@ local function snapshot()
     -- Compare complete visible attributes on the same surface; the editor and
     -- preview normally have different backgrounds. screenattr sees floats too.
     vim.wo[win].cursorline = false
-    vim.wo[win].winhighlight =
-      "Normal:FileToolsNormal,NormalNC:FileToolsNormal,FloatBorder:FileToolsWinSeparator"
+    vim.wo[win].winhighlight = "Normal:FileToolsNormal,NormalNC:FileToolsNormal,FloatBorder:FileToolsWinSeparator"
     vim.cmd.redraw()
     local cells = {}
     for _, point in ipairs({ { 1, 2 }, { 1, 12 }, { 1, 13 }, { 1, 21 }, { 2, 3 }, { 3, 2 }, { 4, 7 } }) do
@@ -260,10 +259,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
         actions = adapter.actions()
         assert(type(actions) == "table", "Test adapter actions() must return a table")
         for _, name in ipairs({ "toggle", "files", "reveal", "cwd" }) do
-          assert(
-            type(actions[name]) == "string" and actions[name] ~= "",
-            "Missing terminal input for " .. name
-          )
+          assert(type(actions[name]) == "string" and actions[name] ~= "", "Missing terminal input for " .. name)
         end
       end
       vim.fn.writefile({ vim.json.encode(actions) }, fixture .. "/ready")

@@ -134,13 +134,7 @@ check("exclusive linewise", { "xx hello", "world zz" }, "gg03lVj", "xx hello\nwo
 check("blockwise", { "xx hello zz", "yy world zz" }, "gg03l<C-v>j4l", "hello\nworld")
 check("reverse blockwise", { "xx hello zz", "yy world zz" }, "G07l<C-v>k4h", "hello\nworld")
 check("exclusive blockwise", { "xx hello zz", "yy world zz" }, "gg03l<C-v>j5l", "hello\nworld", "exclusive")
-check(
-  "reverse exclusive blockwise",
-  { "xx hello zz", "yy world zz" },
-  "G08l<C-v>k5h",
-  "hello\nworld",
-  "exclusive"
-)
+check("reverse exclusive blockwise", { "xx hello zz", "yy world zz" }, "G08l<C-v>k5h", "hello\nworld", "exclusive")
 check("short block line", { "xx hello zz", "", "yy world zz" }, "gg03l<C-v>2j4l", "hello\n     \nworld")
 check("normal cfile", { "see lua/file_tools/opener.lua here" }, "gg08l", "lua/file_tools/opener.lua")
 print("open_at_cursor: " .. count .. " tests passed")

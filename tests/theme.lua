@@ -1,7 +1,6 @@
 local h = dofile("tests/helpers.lua")
 local api = vim.api
-local theme_root = vim.env.FILE_TOOLS_THEME_TOOLS
-  or vim.fs.normalize(vim.fn.getcwd() .. "/../theme-tools.nvim")
+local theme_root = vim.env.FILE_TOOLS_THEME_TOOLS or vim.fs.normalize(vim.fn.getcwd() .. "/../theme-tools.nvim")
 local standalone = vim.env.FILE_TOOLS_THEME_STANDALONE == "1"
 local available = not standalone and vim.uv.fs_stat(theme_root .. "/lua/theme_tools/init.lua") ~= nil
 local early = vim.env.FILE_TOOLS_THEME_EARLY == "1"

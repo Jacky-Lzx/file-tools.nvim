@@ -6,10 +6,7 @@ root = assert(vim.uv.fs_realpath(root))
 M.root = root
 
 function M.eq(expected, actual)
-  assert(
-    vim.deep_equal(expected, actual),
-    "expected " .. vim.inspect(expected) .. ", got " .. vim.inspect(actual)
-  )
+  assert(vim.deep_equal(expected, actual), "expected " .. vim.inspect(expected) .. ", got " .. vim.inspect(actual))
 end
 
 function M.write(name, lines)

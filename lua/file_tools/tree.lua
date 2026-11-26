@@ -154,9 +154,7 @@ function M.refresh(state, focus_path)
       end
       -- Fold markers remain structural when decorative icons are hidden.
       local expanded = state.expanded[child.path]
-      local marker = child.directory
-          and (expanded and (ascii and "v " or "▾ ") or (ascii and "> " or "▸ "))
-        or "  "
+      local marker = child.directory and (expanded and (ascii and "v " or "▾ ") or (ascii and "> " or "▸ ")) or "  "
       local prefix = string.rep("  ", depth) .. marker
       local icon, icon_group
       if options().icons then
@@ -360,21 +358,17 @@ local function operate(state, action)
       return event, err
     end, path.rename_default(captured, node.directory))
   elseif action == "delete" then
-    vim.ui.select(
-      { "Cancel", "Delete permanently" },
-      { prompt = "Delete " .. label(captured) .. "?" },
-      function(value)
-        if value == "Delete permanently" then
-          local event, err = ops.delete(captured, { recursive = true })
-          if not event then
-            report(err)
-          end
-          if valid(state) then
-            M.refresh(state)
-          end
+    vim.ui.select({ "Cancel", "Delete permanently" }, { prompt = "Delete " .. label(captured) .. "?" }, function(value)
+      if value == "Delete permanently" then
+        local event, err = ops.delete(captured, { recursive = true })
+        if not event then
+          report(err)
+        end
+        if valid(state) then
+          M.refresh(state)
         end
       end
-    )
+    end)
   end
 end
 
@@ -479,8 +473,7 @@ local function map(state)
       local destination = (node.directory and node.path or vim.fs.dirname(node.path))
         .. "/"
         .. vim.fs.basename(clip.path)
-      local event, err =
-        require("file_tools.operations")[clip.cut and "rename" or "copy"](clip.path, destination)
+      local event, err = require("file_tools.operations")[clip.cut and "rename" or "copy"](clip.path, destination)
       if event then
         if clip.cut then
           state.clipboard = nil
@@ -583,11 +576,8 @@ function M.open(opts)
   vim.bo[state.buf].filetype = "file-tools"
   vim.bo[state.buf].swapfile = false
   vim.bo[state.buf].undolevels = -1
-  state.win = api.nvim_open_win(
-    state.buf,
-    opts.focus ~= false,
-    { split = options().side, win = -1, width = options().width }
-  )
+  state.win =
+    api.nvim_open_win(state.buf, opts.focus ~= false, { split = options().side, win = -1, width = options().width })
   for name, value in pairs({
     number = false,
     relativenumber = false,
@@ -656,12 +646,7 @@ function M.toggle(opts)
     M.close()
   else
     opts = vim.tbl_extend("force", { focus = false }, opts or {})
-    if
-      options().follow
-      and opts.reveal == nil
-      and vim.bo.buftype == ""
-      and api.nvim_buf_get_name(0) ~= ""
-    then
+    if options().follow and opts.reveal == nil and vim.bo.buftype == "" and api.nvim_buf_get_name(0) ~= "" then
       return M.find(opts)
     end
     return M.open(opts)

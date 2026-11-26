@@ -17,18 +17,12 @@ local function validate(event, opts)
     assert(not uv.fs_lstat(event.to), "destination already exists: " .. event.to)
     if event.directory then
       local parent = uv.fs_realpath(vim.fs.dirname(event.to))
-      assert(
-        parent and not path.contains(assert(uv.fs_realpath(event.path)), parent),
-        "destination is inside source"
-      )
+      assert(parent and not path.contains(assert(uv.fs_realpath(event.path)), parent), "destination is inside source")
     end
     buffers.check_rename(event.path, event.to)
   end
   local parent = vim.fs.dirname(event.to or event.path)
-  assert(
-    uv.fs_stat(parent) and uv.fs_stat(parent).type == "directory",
-    "parent directory does not exist: " .. parent
-  )
+  assert(uv.fs_stat(parent) and uv.fs_stat(parent).type == "directory", "parent directory does not exist: " .. parent)
   if event.kind == "Delete" then
     buffers.check_delete(event.path)
     if event.directory and not opts.recursive then
@@ -158,10 +152,7 @@ end
 -- External tools have already changed the filesystem. Never run will-* here.
 function M.reconcile(event)
   local ok, err = xpcall(function()
-    assert(
-      event.kind == "Rename" or event.kind == "Delete" or event.kind == "Create",
-      "invalid external event"
-    )
+    assert(event.kind == "Rename" or event.kind == "Delete" or event.kind == "Create", "invalid external event")
     event = vim.deepcopy(event)
     event.external = true
     event.path = path.absolute(event.path)

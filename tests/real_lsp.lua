@@ -6,13 +6,9 @@ if not integrated then
   files = require("file_tools")
   files.setup({ lsp = { timeout_ms = 10000 } })
 end
-h.write(
-  h.root .. "/tsconfig.json",
-  { '{"compilerOptions":{"module":"commonjs","strict":true},"include":["*.ts"]}' }
-)
+h.write(h.root .. "/tsconfig.json", { '{"compilerOptions":{"module":"commonjs","strict":true},"include":["*.ts"]}' })
 local source = h.write(h.root .. "/before.ts", { "export const value = 1;" })
-local reference =
-  h.write(h.root .. "/main.ts", { 'import { value } from "./before";', "console.log(value);" })
+local reference = h.write(h.root .. "/main.ts", { 'import { value } from "./before";', "console.log(value);" })
 vim.cmd.edit(source)
 files = files or require("file_tools")
 local source_buf = api.nvim_get_current_buf()

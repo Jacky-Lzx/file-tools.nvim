@@ -55,10 +55,7 @@ local function operate(kind, path, opts)
   end
   assert(api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == "", "expected a loaded file buffer")
   assert(not pending[buf], "A privileged operation is already running for this buffer")
-  assert(
-    kind ~= "read" or not vim.bo[buf].modified or opts.force,
-    "Buffer has unsaved changes; use ! to discard them"
-  )
+  assert(kind ~= "read" or not vim.bo[buf].modified or opts.force, "Buffer has unsaved changes; use ! to discard them")
   assert(kind ~= "read" or vim.bo[buf].modifiable, "Buffer is not modifiable")
   require("file_tools.buffers").check_write(buf)
   local name, tick = api.nvim_buf_get_name(buf), api.nvim_buf_get_changedtick(buf)
@@ -170,10 +167,7 @@ local function operate(kind, path, opts)
   local function guard()
     assert(unchanged(), "Buffer changed while waiting; retry the operation")
     if kind == "write" then
-      assert(
-        vim.deep_equal(initial_stat, stat(path)),
-        "Target changed while waiting; inspect it before retrying"
-      )
+      assert(vim.deep_equal(initial_stat, stat(path)), "Target changed while waiting; inspect it before retrying")
     end
   end
   local function completed(code, stderr)

@@ -169,10 +169,7 @@ h.test("rename selects the basename and retains path/suffix without a global pro
       path.rename_default("/project/" .. case[1], false)
     )
   end
-  h.eq(
-    { "/project/", { text = "dir.name", selected = true }, "" },
-    path.rename_default("/project/dir.name", true)
-  )
+  h.eq({ "/project/", { text = "dir.name", selected = true }, "" }, path.rename_default("/project/dir.name", true))
   local old = package.loaded["input-tools"]
   local captured
   package.loaded["input-tools"] = {
