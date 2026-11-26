@@ -1,3 +1,4 @@
+local context = require("file_tools.context")
 local M = {}
 
 local function resolve(target)
@@ -58,11 +59,13 @@ function M.open_at_cursor()
     )
     vim.cmd.normal({ args = { "\27" }, bang = true })
   else
-    target = vim.fn.expand("<cfile>")
+    -- Neovim raises E446 when there is no filename under the cursor.
+    local ok, expanded = pcall(vim.fn.expand, "<cfile>")
+    target = ok and expanded or ""
   end
   local ok, err = M.open_external(target)
   if not ok then
-    vim.notify(err, vim.trim(target) == "" and vim.log.levels.WARN or vim.log.levels.ERROR)
+    context:notify(err, vim.trim(target) == "" and vim.log.levels.WARN or vim.log.levels.ERROR)
   end
   return ok, err
 end

@@ -380,7 +380,7 @@
   "fixtures": {
     "base-tools.nvim": {
       "repository": "Jacky-Lzx/base-tools.nvim",
-      "revision": "16c56d14bd71ef165bf252b5985c4919e5801098",
+      "revision": "2b8f75c27a7fa7745db81f6ba78b2db39b26fbd8",
       "path": "$BASE_TOOLS_PATH"
     },
     "theme-tools.nvim": {

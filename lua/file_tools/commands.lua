@@ -1,17 +1,6 @@
+local context = require("file_tools.context")
+local levels = vim.log.levels
 local M = {}
-
-local function notify_error(err)
-  vim.notify("file-tools: " .. tostring(err), vim.log.levels.ERROR)
-end
-
-local function report_errors(run)
-  return function(args)
-    local ok, err = pcall(run, args)
-    if not ok then
-      notify_error(err)
-    end
-  end
-end
 
 local function action_path(args)
   local path = args.args:match("^%S+%s*(.-)$")
@@ -22,49 +11,61 @@ function M.setup()
   local actions = {
     {
       name = "toggle",
-      run = report_errors(function(args)
+      run = function(args)
         require("file_tools").toggle({ root = action_path(args) })
-      end),
+      end,
     },
     {
       name = "open",
-      run = report_errors(function(args)
+      run = function(args)
         require("file_tools").open({ root = action_path(args) })
-      end),
+      end,
     },
     {
       name = "close",
-      run = report_errors(function()
+      run = function()
         require("file_tools").close()
-      end),
+      end,
     },
     {
       name = "find",
-      run = report_errors(function(args)
+      run = function(args)
         require("file_tools").find({ root = action_path(args) })
-      end),
+      end,
     },
     {
       name = "refresh",
-      run = report_errors(function()
+      run = function()
         require("file_tools.tree").refresh()
-      end),
+      end,
     },
     {
       name = "create",
-      run = report_errors(function(args)
-        local path = assert(action_path(args), "expected a path")
+      run = function(args)
+        local path = action_path(args)
+        if not path then
+          context:notify("expected a path", levels.ERROR)
+          return
+        end
         local event, failure = require("file_tools").create(path, { directory = path:sub(-1) == "/" })
-        assert(event, failure)
-      end),
+        if not event then
+          context:notify(failure, levels.ERROR)
+        end
+      end,
     },
     {
       name = "rename",
-      run = report_errors(function(args)
-        local path = assert(action_path(args), "expected a destination path")
+      run = function(args)
+        local path = action_path(args)
+        if not path then
+          context:notify("expected a destination path", levels.ERROR)
+          return
+        end
         local event, failure = require("file_tools").rename(vim.api.nvim_buf_get_name(0), path)
-        assert(event, failure)
-      end),
+        if not event then
+          context:notify(failure, levels.ERROR)
+        end
+      end,
     },
   }
 
@@ -72,11 +73,11 @@ function M.setup()
     default = "toggle",
     actions = actions,
     on_unknown = function(args)
-      notify_error("unknown FileTools action: " .. args.fargs[1])
+      context:notify("unknown FileTools action: " .. args.fargs[1], levels.ERROR)
     end,
   }, {
     desc = "File tree and operations",
-    context = require("file_tools.context"),
+    context = context,
   })
 
   group[3].complete = function(lead, line)
@@ -98,16 +99,16 @@ function M.setup()
   require("file_tools.user_command").create_many({
     {
       "FileToolsRead",
-      report_errors(function(args)
+      function(args)
         require("file_tools").privileged_read(args.args ~= "" and args.args or nil, { force = args.bang })
-      end),
+      end,
       privileged,
     },
     {
       "FileToolsWrite",
-      report_errors(function(args)
+      function(args)
         require("file_tools").privileged_write(args.args ~= "" and args.args or nil, { force = args.bang })
-      end),
+      end,
       privileged,
     },
     group,

@@ -1,3 +1,4 @@
+local context = require("file_tools.context")
 local M = {}
 local api, uv = vim.api, vim.uv
 local pending = {}
@@ -127,8 +128,8 @@ local function operate(kind, path, opts)
     if opts.on_done then
       opts.on_done(not err, err)
     elseif not state.quiet then
-      vim.notify(
-        err and ("file-tools: " .. err) or ("Privileged " .. kind .. ": " .. path),
+      context:notify(
+        err or ("Privileged " .. kind .. ": " .. path),
         err and vim.log.levels.ERROR or vim.log.levels.INFO
       )
     end

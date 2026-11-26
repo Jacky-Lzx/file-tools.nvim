@@ -1,4 +1,5 @@
 local api, path = vim.api, require("file_tools.path")
+local context = require("file_tools.context")
 local M = {}
 
 local function check_write_handlers(buf, name)
@@ -147,7 +148,7 @@ function M.delete(root)
       end
       api.nvim_buf_set_name(item.buf, "")
       vim.b[item.buf].file_tools_deleted_path = item.name
-      vim.notify("file-tools: kept unsaved deleted file as an unnamed buffer: " .. item.name, vim.log.levels.WARN)
+      context:notify("kept unsaved deleted file as an unnamed buffer: " .. item.name, vim.log.levels.WARN)
     else
       local replacement
       for _, win in ipairs(vim.fn.win_findbuf(item.buf)) do

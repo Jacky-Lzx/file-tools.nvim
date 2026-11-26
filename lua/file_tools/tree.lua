@@ -1,4 +1,5 @@
 local api, uv = vim.api, vim.uv
+local context = require("file_tools.context")
 local path = require("file_tools.path")
 local preview = require("file_tools.preview")
 local M, states = {}, {}
@@ -11,7 +12,7 @@ local function valid(state)
   return state and state.win and api.nvim_win_is_valid(state.win)
 end
 local function report(err)
-  vim.notify("file-tools: " .. tostring(err), vim.log.levels.ERROR)
+  context:notify(err, vim.log.levels.ERROR)
 end
 local function label(text)
   return vim.fn.strtrans(text)
@@ -455,14 +456,14 @@ local function map(state)
       local node = selected(state)
       if node and node.path then
         state.clipboard = { path = node.path, cut = false }
-        vim.notify("file-tools: copied path")
+        context:notify("copied path")
       end
     end,
     x = function()
       local node = selected(state)
       if node and node.path and node.path ~= state.root then
         state.clipboard = { path = node.path, cut = true }
-        vim.notify("file-tools: cut path")
+        context:notify("cut path")
       end
     end,
     p = function()
@@ -491,8 +492,8 @@ local function map(state)
       end
     end,
     ["?"] = function()
-      vim.notify(
-        "file-tools tree\nEnter/l open or fold · h parent/fold · s/S split · t tab\nTab preview once · P toggle preview · Esc close preview\na create · r move · d delete · y/x copy/cut · p paste · Y copy path\n. hidden · R refresh · - parent root · C set root · f reveal · q close\n/ search filenames with Neovim's normal search",
+      context:notify(
+        "Tree keymaps\nEnter/l open or fold · h parent/fold · s/S split · t tab\nTab preview once · P toggle preview · Esc close preview\na create · r move · d delete · y/x copy/cut · p paste · Y copy path\n. hidden · R refresh · - parent root · C set root · f reveal · q close\n/ search filenames with Neovim's normal search",
         vim.log.levels.INFO
       )
     end,

@@ -53,6 +53,36 @@ for _, name in ipairs({ "FileTools", "FileToolsRead", "FileToolsWrite" }) do
   assert(vim.fn.exists(":" .. name) == 2, name)
 end
 
+local notifications = {}
+local notify, create, read = vim.notify, plugin.create, plugin.privileged_read
+vim.notify = function(message, level, opts)
+  notifications[#notifications + 1] = { message, level, opts.source }
+end
+plugin.create = function()
+  return nil, "unable to create fixture"
+end
+plugin.privileged_read = function()
+  plugin.setup(false)
+end
+
+local invoked, failure = pcall(function()
+  vim.cmd("FileTools create")
+  vim.cmd("FileTools create fixture")
+  vim.cmd("FileToolsRead")
+  assert(plugin.open_at_cursor() == nil)
+end)
+vim.notify, plugin.create, plugin.privileged_read = notify, create, read
+assert(invoked, failure)
+assert(
+  vim.deep_equal(notifications, {
+    { "file-tools.nvim: expected a path", vim.log.levels.ERROR, "file-tools.nvim" },
+    { "file-tools.nvim: unable to create fixture", vim.log.levels.ERROR, "file-tools.nvim" },
+    { "file-tools.nvim [config.resolve]: Config options must be a table", vim.log.levels.ERROR, "file-tools.nvim" },
+    { "file-tools.nvim: No path or URL found", vim.log.levels.WARN, "file-tools.nvim" },
+  }),
+  vim.inspect(notifications)
+)
+
 local root = vim.fn.tempname()
 assert(vim.fn.mkdir(root) == 1)
 local original = root .. "/file with spaces.txt"
