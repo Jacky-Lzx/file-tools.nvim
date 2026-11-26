@@ -1,8 +1,6 @@
 local M = {}
 
 function M.setup(opts)
-  assert(opts == nil or type(opts) == "table", "file-tools.nvim: setup expects a table")
-
   require("file_tools.config").setup(opts)
   require("file_tools.commands").setup()
 end
