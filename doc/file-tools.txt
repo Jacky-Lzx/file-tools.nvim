@@ -13,8 +13,8 @@ CONTENTS                                                          *file-tools*
 ==============================================================================
 QUICK START                                            *file-tools-quickstart*
 
-Requires Neovim 0.11+. No mandatory plugin dependencies. Theme, file icons and
-image previews have optional providers.
+Requires Neovim 0.12+ and base-tools.nvim on 'runtimepath'. Theme, file icons
+and image previews have optional providers.
 
 >lua
     require("file_tools").setup({})
@@ -32,8 +32,8 @@ Check the minimum Neovim version and feature dependencies first. Run
 README are configuration examples unless explicitly documented as plugin
 defaults. Keep one owner for each overridden UI or mapping.
 
-Requirements: Neovim 0.11+. No external program dependencies. Optional
-dependency: theme-tools.nvim for shared semantic colors. Optional dependency:
+Requirements: Neovim 0.12+ and base-tools.nvim. No external program dependencies.
+Optional dependency: theme-tools.nvim for shared semantic colors. Optional dependency:
 nvim-web-devicons for file type icons and colors. Optional dependency:
 image-tools.nvim for image and PDF previews. No mappings, netrw replacement,
 cwd changes or LSP configuration are automatic.
@@ -337,15 +337,16 @@ CONFIGURATION AND CHECKS       *file-tools-reference-configuration-and-checks*
 >
     bash tests/run.sh                         # core, tree, icons, themes, preview and real PTY
     stylua --check lua tests/*.lua
+    export LUA_PATH="$PWD/../base-tools.nvim/lua/?.lua;$PWD/../base-tools.nvim/lua/?/init.lua;;"
     python3 tests/tui.py                      # real PTY tree interaction
     FILE_TOOLS_THEME_TEST=1 python3 tests/tui.py # real theme switches in the visible tree
     FILE_TOOLS_IMAGE_TEST=1 python3 tests/tui.py # real image/PDF conversion + Kitty protocol responder
-    nvim --headless -u NONE -i NONE -n -l tests/real_lsp.lua # installed TypeScript server
+    python3 tests/run.py acceptance --filter real_lsp # installed TypeScript server
 <
 
 For a nonstandard TypeScript installation, set `FILE_TOOLS_TSSERVER` to its
 `lib/tsserver.js`. Basic tests and standalone PTY interactions run in CI on
-Neovim 0.11.5 and stable. Actual TypeScript-server tests remain local
+Neovim 0.12.0 and stable. Actual TypeScript-server tests remain local
 acceptance checks. The configuration suite owns cross-plugin PTY workflows.
 To reuse this driver, set FILE_TOOLS_CONFIGURED=1 and FILE_TOOLS_CONFIG_INIT
 explicitly. FILE_TOOLS_CONFIG_SETUP optionally names a pre-init Lua script.

@@ -10,7 +10,8 @@ File operations, a tab-local tree and reusable path workflows.
 
 ## Requirements
 
-Neovim **0.11+**. No mandatory plugin dependencies. Theme, file icons and image previews have optional providers.
+Neovim **0.12+** and [base-tools.nvim](https://github.com/Jacky-Lzx/base-tools.nvim).
+Theme, file icons and image previews have optional providers.
 
 ## Installation
 
@@ -20,11 +21,12 @@ With lazy.nvim:
 {
   "Jacky-Lzx/file-tools.nvim",
   main = "file_tools",
+  dependencies = { "Jacky-Lzx/base-tools.nvim" },
   opts = {},
 }
 ```
 
-Or put this repository and its required dependencies on `runtimepath`, then call:
+Or put this repository and base-tools.nvim on `runtimepath`, then call:
 
 ```lua
 require("file_tools").setup({})

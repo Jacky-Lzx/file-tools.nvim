@@ -1,18 +1,35 @@
-local M = {}
-M.defaults = {
-  lsp = { enabled = true, timeout_ms = 1500 },
-  tree = { width = 40, side = "left", show_hidden = false, follow = true, max_entries = 5000, icons = true },
-}
-M.options = vim.deepcopy(M.defaults)
+local validators = require("base_tools.config.validators")
+local boolean = validators.type("boolean")
+
+local schema = require("base_tools.config").new({
+  lsp = {
+    fields = {
+      enabled = { default = true, validate = boolean },
+      timeout_ms = {
+        default = 1500,
+        validate = function(value)
+          return type(value) == "number" and value > 0 and value < math.huge, "must be a positive finite number"
+        end,
+      },
+    },
+  },
+  tree = {
+    fields = {
+      width = { default = 40, validate = validators.range(10) },
+      side = { default = "left", validate = validators.one_of({ "left", "right" }) },
+      show_hidden = { default = false, validate = boolean },
+      follow = { default = true, validate = boolean },
+      max_entries = { default = 5000, validate = validators.range(2) },
+      icons = { default = true, validate = boolean },
+    },
+  },
+  opener = { validate = validators.optional(validators.type("function")) },
+})
+
+local M = { options = schema:get() }
 
 function M.setup(opts)
-  local config = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts or {})
-  assert(config.tree.side == "left" or config.tree.side == "right", "tree.side must be left or right")
-  assert(config.tree.width >= 10, "tree.width must be at least 10")
-  assert(config.tree.max_entries >= 2, "tree.max_entries must be at least 2")
-  assert(config.lsp.timeout_ms > 0, "lsp.timeout_ms must be positive")
-  assert(config.opener == nil or type(config.opener) == "function", "opener must be a function")
-  M.options = config
+  M.options = schema:resolve(opts)
 end
 
 return M

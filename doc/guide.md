@@ -14,8 +14,9 @@ With lazy.nvim:
   "Jacky-Lzx/file-tools.nvim",
   name = "file-tools.nvim",
   main = "file_tools",
-  cmd = "FileTools",
+  cmd = { "FileTools", "FileToolsRead", "FileToolsWrite" },
   dependencies = {
+    "Jacky-Lzx/base-tools.nvim",
     { "Jacky-Lzx/theme-tools.nvim", name = "theme-tools.nvim" },
     "nvim-tree/nvim-web-devicons",
   },

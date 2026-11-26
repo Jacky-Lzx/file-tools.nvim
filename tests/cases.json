@@ -5,8 +5,13 @@
     "ui"
   ],
   "defaults": {
-    "FILE_TOOLS_THEME_TOOLS": "{root}/../theme-tools.nvim"
+    "FILE_TOOLS_THEME_TOOLS": "{root}/../theme-tools.nvim",
+    "BASE_TOOLS_PATH": "{root}/../base-tools.nvim",
+    "LUA_PATH": "$BASE_TOOLS_PATH/lua/?.lua;$BASE_TOOLS_PATH/lua/?/init.lua;;"
   },
+  "requires": [
+    "path:$BASE_TOOLS_PATH/lua/base_tools/config.lua"
+  ],
   "cases": [
     {
       "name": "docs",
@@ -372,6 +377,11 @@
   },
   "manual": {},
   "fixtures": {
+    "base-tools.nvim": {
+      "repository": "Jacky-Lzx/base-tools.nvim",
+      "revision": "d113fbd3dcbc6f7d417b81ee158346c5eafc24fa",
+      "path": "$BASE_TOOLS_PATH"
+    },
     "theme-tools.nvim": {
       "repository": "Jacky-Lzx/theme-tools.nvim",
       "revision": "ea575718d7207d06e278d5ad2ed926b2bf38573d",
