@@ -56,7 +56,8 @@ end
 local notifications = {}
 local notify, create, read = vim.notify, plugin.create, plugin.privileged_read
 vim.notify = function(message, level, opts)
-  notifications[#notifications + 1] = { message, level, opts.source }
+  assert(opts.title == "file-tools.nvim" and opts.source == "file-tools.nvim", vim.inspect(opts))
+  notifications[#notifications + 1] = { message, opts.body, level }
 end
 plugin.create = function()
   return nil, "unable to create fixture"
@@ -75,10 +76,14 @@ vim.notify, plugin.create, plugin.privileged_read = notify, create, read
 assert(invoked, failure)
 assert(
   vim.deep_equal(notifications, {
-    { "file-tools.nvim: expected a path", vim.log.levels.ERROR, "file-tools.nvim" },
-    { "file-tools.nvim: unable to create fixture", vim.log.levels.ERROR, "file-tools.nvim" },
-    { "file-tools.nvim [config.resolve]: Config options must be a table", vim.log.levels.ERROR, "file-tools.nvim" },
-    { "file-tools.nvim: No path or URL found", vim.log.levels.WARN, "file-tools.nvim" },
+    { "file-tools.nvim: expected a path", "expected a path", vim.log.levels.ERROR },
+    { "file-tools.nvim: unable to create fixture", "unable to create fixture", vim.log.levels.ERROR },
+    {
+      "file-tools.nvim [config.resolve]: Config options must be a table",
+      "[config.resolve]: Config options must be a table",
+      vim.log.levels.ERROR,
+    },
+    { "file-tools.nvim: No path or URL found", "No path or URL found", vim.log.levels.WARN },
   }),
   vim.inspect(notifications)
 )
