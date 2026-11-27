@@ -16,6 +16,7 @@ local schema = require("base_tools.config").new({
   tree = {
     fields = {
       width = { default = 40, validate = validators.range(10) },
+      indent = { default = 2, validate = validators.integer(0) },
       side = { default = "left", validate = validators.one_of({ "left", "right" }) },
       show_hidden = { default = false, validate = boolean },
       follow = { default = true, validate = boolean },

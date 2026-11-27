@@ -107,10 +107,11 @@ local function snapshot()
       top = bar_row(pos[1] + 1),
       bottom = bar_row(pos[1] + api.nvim_win_get_height(tree.win) + 1),
     }
+    local indent = require("file_tools.config").options.tree.indent
     for row, node in ipairs(tree.nodes) do
       if node.name == "current.lua" then
         local line = api.nvim_buf_get_lines(tree.buf, row - 1, row, false)[1]
-        local icon_col = 2 * node.depth + 1
+        local icon_col = indent * node.depth + 1
         local icon_pos = vim.fn.screenpos(tree.win, row, icon_col)
         local name_pos = vim.fn.screenpos(tree.win, row, node.name_col + 1)
         local provider = package.loaded["nvim-web-devicons"]

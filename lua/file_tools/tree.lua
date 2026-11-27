@@ -130,8 +130,10 @@ function M.refresh(state, focus_path)
   local old = selected(state)
   focus_path = focus_path or (old and old.path)
   local lines, nodes, highlights, directories = {}, {}, {}, {}
-  local limit, truncated = options().max_entries, false
-  local icons_enabled = options().icons
+  local config = options()
+  local limit, truncated = config.max_entries, false
+  local indent = string.rep(" ", config.indent)
+  local icons_enabled = config.icons
   local shared = icons_enabled and package.loaded["theme_tools.icons"]
   shared = type(shared) == "table" and type(shared.get) == "function" and shared or nil
   local ascii = shared and shared.current() == "ascii"
@@ -156,13 +158,10 @@ function M.refresh(state, focus_path)
       return
     end
 
+    local prefix = string.rep(indent, depth)
     local scan, err = uv.fs_scandir(directory)
     if not scan then
-      append(
-        { path = directory, error = true, depth = depth },
-        string.rep("  ", depth) .. "! " .. label(err),
-        "FileToolsError"
-      )
+      append({ path = directory, error = true, depth = depth }, prefix .. "! " .. label(err), "FileToolsError")
       return
     end
 
@@ -205,7 +204,6 @@ function M.refresh(state, focus_path)
       end
 
       local expanded = state.expanded[child.path]
-      local prefix = string.rep("  ", depth)
       local icon, icon_group
       if icons_enabled then
         if shared then

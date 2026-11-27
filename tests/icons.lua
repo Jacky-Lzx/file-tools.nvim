@@ -54,17 +54,17 @@ h.test("late provider supplies filename icons and separate byte-accurate colors"
     }
   end
   api.nvim_set_hl(0, "FileToolsTestIcon", { fg = "#123456" })
-  files.setup({})
+  files.setup({ tree = { indent = 1 } })
   tree.refresh(state, h.root .. "/src/子.lua")
   h.eq(" Dockerfile", select(3, row(state, "Dockerfile")))
   local index, node, line = row(state, "子.lua")
-  h.eq("   子.lua", line)
-  h.eq({ index, #"   " }, api.nvim_win_get_cursor(state.win))
+  h.eq("  子.lua", line)
+  h.eq({ index, #"  " }, api.nvim_win_get_cursor(state.win))
   local found = false
   for _, mark in ipairs(api.nvim_buf_get_extmarks(state.buf, ns, 0, -1, { details = true })) do
     local details = mark[4]
     if mark[2] == index - 1 and details.hl_group == "FileToolsTestIcon" then
-      h.eq(#"  ", mark[3])
+      h.eq(1, mark[3])
       h.eq(node.name_col - 1, details.end_col)
       h.eq(110, details.priority)
       found = true

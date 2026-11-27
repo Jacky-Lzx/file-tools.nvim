@@ -21,6 +21,10 @@ local configured = vim.deepcopy(config.options)
 assert(configured.tree.width == 52 and configured.tree.follow == defaults.tree.follow)
 ok, err = pcall(plugin.setup, { tree = { width = 1 } })
 assert(not ok and vim.startswith(err, "file-tools.nvim [config.resolve]: tree.width "), tostring(err))
+for _, indent in ipairs({ -1, 1.5 }) do
+  ok, err = pcall(plugin.setup, { tree = { indent = indent } })
+  assert(not ok and vim.startswith(err, "file-tools.nvim [config.resolve]: tree.indent "), tostring(err))
+end
 assert(not pcall(plugin.setup, { lsp = { timeout_ms = 0 } }))
 assert(vim.deep_equal(configured, config.options))
 plugin.open({ root = vim.fn.getcwd(), focus = false })

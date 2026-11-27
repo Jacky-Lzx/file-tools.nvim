@@ -142,8 +142,8 @@ File/folder icons are enabled by default; use a Nerd Font in your terminal. If
 nvim-web-devicons is available, file icons and colors come from its filename
 and extension lookup, including user overrides. Otherwise a generic file icon
 is used. Open directories use the Nerd Font folder-open glyph  (D in ASCII
-mode). Tree depth is shown by indentation. Set tree.icons=false to hide icons
-and avoid loading the provider.
+mode). Set tree.indent to the number of spaces per level (default 2).
+Set tree.icons=false to hide icons and avoid loading the provider.
 
 LUA API                                                       *file-tools-api*
 >
@@ -268,7 +268,7 @@ CONFIGURATION                                             *file-tools-options*
     require("file_tools").setup({
       lsp = { enabled = true, timeout_ms = 1500 },
       tree = {
-        width = 40, side = "left", show_hidden = false,
+        width = 40, indent = 2, side = "left", show_hidden = false,
         follow = true, max_entries = 5000, icons = true,
       },
     })
@@ -332,7 +332,7 @@ CONFIGURATION AND CHECKS       *file-tools-reference-configuration-and-checks*
     require("file_tools").setup({
       lsp = { enabled = true, timeout_ms = 1500 },
       tree = {
-        width = 40, side = "left", show_hidden = false,
+        width = 40, indent = 2, side = "left", show_hidden = false,
         follow = true, max_entries = 5000, icons = true,
       },
     })
