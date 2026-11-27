@@ -214,6 +214,7 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         assert reopened["tree"]["selected"] == before["current"], "Reopening did not reveal current file"
         send("\x17h")  # Enter Files explicitly for tree interaction
         opened = snapshot(lambda v: v.get("tree", {}).get("focus"), "Could not enter Files")
+        assert opened["directory_text"] in opened["tree"]["lines"]
         assert opened["directory_text"] in opened["screen"] and "current.txt" in opened["screen"]
         icon = opened["file_icon"]
         assert icon["text"] == icon["expected"] == icon["cell"], "File icon did not reach rendered cells"
@@ -342,6 +343,8 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         send("\x17h")
         send("/src\rl")  # Expand src using actual l mapping
         expanded = snapshot(lambda v: "child.txt" in "\n".join(v["tree"]["lines"]), "Directory did not expand")
+        assert expanded["directory_text"] in expanded["tree"]["lines"]
+        assert expanded["directory_text"] in expanded["screen"]
         send("j\r")  # Open child in editor
         child_frame = snapshot(lambda v: v["current"].endswith("/src/child.txt") and v["origin"], "Tree opened in wrong window")
         send(toggle)

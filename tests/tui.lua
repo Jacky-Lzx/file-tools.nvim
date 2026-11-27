@@ -110,7 +110,8 @@ local function snapshot()
     for row, node in ipairs(tree.nodes) do
       if node.name == "current.lua" then
         local line = api.nvim_buf_get_lines(tree.buf, row - 1, row, false)[1]
-        local icon_pos = vim.fn.screenpos(tree.win, row, 3)
+        local icon_col = 2 * node.depth + 1
+        local icon_pos = vim.fn.screenpos(tree.win, row, icon_col)
         local name_pos = vim.fn.screenpos(tree.win, row, node.name_col + 1)
         local provider = package.loaded["nvim-web-devicons"]
         local shared = package.loaded["theme_tools.icons"]
@@ -119,7 +120,7 @@ local function snapshot()
           or ""
         file_icon = {
           expected = expected,
-          text = line:sub(3, node.name_col - 1),
+          text = line:sub(icon_col, node.name_col - 1),
           cell = expected ~= "" and vim.fn.screenstring(icon_pos.row, icon_pos.col) or "",
           icon_attr = vim.fn.screenattr(icon_pos.row, icon_pos.col),
           name_attr = vim.fn.screenattr(name_pos.row, name_pos.col),
@@ -128,8 +129,10 @@ local function snapshot()
       elseif node.name == "src" then
         local shared = package.loaded["theme_tools.icons"]
         local icon = shared and shared.get("directory", node.path) or ""
-        local marker = shared and shared.current() == "ascii" and "> " or "▸ "
-        directory_text = marker .. (icon ~= "" and icon .. " " or "") .. "src"
+        if tree.expanded[node.path] and icon ~= "" then
+          icon = shared and shared.current() == "ascii" and "D" or ""
+        end
+        directory_text = (icon ~= "" and icon .. " " or "") .. "src"
       end
     end
   end

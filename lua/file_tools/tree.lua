@@ -93,11 +93,12 @@ function M.refresh(state, focus_path)
   focus_path = focus_path or (old and old.path)
   local lines, nodes, highlights, directories = {}, {}, {}, {}
   local limit, truncated = options().max_entries, false
-  local shared = options().icons and package.loaded["theme_tools.icons"]
+  local icons_enabled = options().icons
+  local shared = icons_enabled and package.loaded["theme_tools.icons"]
   shared = type(shared) == "table" and type(shared.get) == "function" and shared or nil
   local ascii = shared and shared.current() == "ascii"
   local devicons
-  if options().icons and not shared then
+  if icons_enabled and not shared then
     local ok, provider = pcall(require, "nvim-web-devicons")
     if ok then
       devicons = provider
@@ -154,14 +155,15 @@ function M.refresh(state, focus_path)
         truncated = true
         break
       end
-      -- Fold markers remain structural when decorative icons are hidden.
       local expanded = state.expanded[child.path]
-      local marker = child.directory and (expanded and (ascii and "v " or "▾ ") or (ascii and "> " or "▸ ")) or "  "
-      local prefix = string.rep("  ", depth) .. marker
+      local prefix = string.rep("  ", depth)
       local icon, icon_group
-      if options().icons then
+      if icons_enabled then
         if shared then
           icon, icon_group = shared.get(child.directory and "directory" or "file", child.path)
+          if child.directory and expanded and icon ~= "" then
+            icon = ascii and "D" or ""
+          end
         elseif child.directory then
           icon = expanded and "" or ""
           icon_group = "FileToolsDirectory"
@@ -181,7 +183,7 @@ function M.refresh(state, focus_path)
       if icon then
         highlights[#highlights + 1] = { #lines - 1, #prefix, #prefix + #icon, icon_group, 110 }
       end
-      if child.directory and state.expanded[child.path] then
+      if child.directory and expanded then
         walk(child.path, depth + 1)
       end
     end

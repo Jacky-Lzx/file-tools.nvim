@@ -141,8 +141,9 @@ discard pending work and reject stale draws/errors.
 File/folder icons are enabled by default; use a Nerd Font in your terminal. If
 nvim-web-devicons is available, file icons and colors come from its filename
 and extension lookup, including user overrides. Otherwise a generic file icon
-is used. Folder icons reflect open/closed state and use FileToolsDirectory.
-Set tree.icons=false to hide icons and avoid loading the provider.
+is used. Open directories use the Nerd Font folder-open glyph  (D in ASCII
+mode). Tree depth is shown by indentation. Set tree.icons=false to hide icons
+and avoid loading the provider.
 
 LUA API                                                       *file-tools-api*
 >

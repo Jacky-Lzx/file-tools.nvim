@@ -20,15 +20,15 @@ end
 local state = tree.open({ root = h.root })
 h.test("standalone tree uses generic icons and open/closed folders", function()
   local index, node, line = row(state, "src")
-  h.eq("▸  src", line)
+  h.eq(" src", line)
   state.expanded[node.path] = true
   tree.refresh(state, node.path)
-  h.eq("▾  src", select(3, row(state, "src")))
+  h.eq(" src", select(3, row(state, "src")))
   local _, child, child_line = row(state, "子.lua")
-  h.eq("     子.lua", child_line)
+  h.eq("   子.lua", child_line)
   h.eq("子.lua", child_line:sub(child.name_col + 1))
-  h.eq({ index, #"▾  " }, api.nvim_win_get_cursor(state.win))
-  h.eq("   link.lua →", select(3, row(state, "link.lua")))
+  h.eq({ index, #" " }, api.nvim_win_get_cursor(state.win))
+  h.eq(" link.lua →", select(3, row(state, "link.lua")))
 end)
 
 h.test("icons can be disabled without loading a provider", function()
@@ -37,9 +37,9 @@ h.test("icons can be disabled without loading a provider", function()
     error("disabled icons must not load a provider")
   end
   tree.refresh(state, h.root .. "/src")
-  h.eq("▾ src", select(3, row(state, "src")))
-  h.eq("    子.lua", select(3, row(state, "子.lua")))
-  h.eq({ 2, #"▾ " }, api.nvim_win_get_cursor(state.win))
+  h.eq("src", select(3, row(state, "src")))
+  h.eq("  子.lua", select(3, row(state, "子.lua")))
+  h.eq({ 2, 0 }, api.nvim_win_get_cursor(state.win))
   assert(not package.loaded["nvim-web-devicons"])
 end)
 
@@ -56,22 +56,22 @@ h.test("late provider supplies filename icons and separate byte-accurate colors"
   api.nvim_set_hl(0, "FileToolsTestIcon", { fg = "#123456" })
   files.setup({})
   tree.refresh(state, h.root .. "/src/子.lua")
-  h.eq("   Dockerfile", select(3, row(state, "Dockerfile")))
+  h.eq(" Dockerfile", select(3, row(state, "Dockerfile")))
   local index, node, line = row(state, "子.lua")
-  h.eq("     子.lua", line)
-  h.eq({ index, #"     " }, api.nvim_win_get_cursor(state.win))
+  h.eq("   子.lua", line)
+  h.eq({ index, #"   " }, api.nvim_win_get_cursor(state.win))
   local found = false
   for _, mark in ipairs(api.nvim_buf_get_extmarks(state.buf, ns, 0, -1, { details = true })) do
     local details = mark[4]
     if mark[2] == index - 1 and details.hl_group == "FileToolsTestIcon" then
-      h.eq(#"    ", mark[3])
+      h.eq(#"  ", mark[3])
       h.eq(node.name_col - 1, details.end_col)
       h.eq(110, details.priority)
       found = true
     end
   end
   assert(found, "provider icon must have its own highlight above the filename color")
-  h.eq("   link.lua →", select(3, row(state, "link.lua")))
+  h.eq(" link.lua →", select(3, row(state, "link.lua")))
 end)
 
 package.loaded["nvim-web-devicons"], package.preload["nvim-web-devicons"] = nil, nil
