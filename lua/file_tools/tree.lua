@@ -387,150 +387,209 @@ local function parent_node(state)
 end
 
 local function map(state)
-  local keys = {
-    ["<Tab>"] = function()
-      preview.open(state, selected(state))
-    end,
-    P = function()
-      preview.toggle(state, selected(state))
-    end,
-    ["<Esc>"] = function()
-      preview.close(state)
-    end,
-    ["<CR>"] = function()
-      open_node(state)
-    end,
-    l = function()
-      open_node(state)
-    end,
-    ["<2-LeftMouse>"] = function()
-      open_node(state)
-    end,
-    h = function()
-      parent_node(state)
-    end,
-    q = function()
-      M.close(state.tab)
-    end,
-    s = function()
-      open_node(state, "vsplit")
-    end,
-    S = function()
-      open_node(state, "split")
-    end,
-    t = function()
-      open_node(state, "tab")
-    end,
-    a = function()
-      operate(state, "create")
-    end,
-    r = function()
-      operate(state, "rename")
-    end,
-    d = function()
-      operate(state, "delete")
-    end,
-    R = function()
-      M.refresh(state)
-    end,
-    ["."] = function()
-      state.show_hidden = not state.show_hidden
-      M.refresh(state)
-    end,
-    ["-"] = function()
-      state.root = vim.fs.dirname(state.root)
-      M.refresh(state)
-    end,
-    C = function()
-      local node = selected(state)
-      if node and node.directory then
-        state.root = node.path
+  local mappings = {
+    {
+      keys = { "<Tab>" },
+      desc = "Preview selected file once",
+      run = function()
+        preview.open(state, selected(state))
+      end,
+    },
+    {
+      keys = { "P" },
+      desc = "Toggle persistent file preview",
+      run = function()
+        preview.toggle(state, selected(state))
+      end,
+    },
+    {
+      keys = { "<Esc>" },
+      desc = "Close file preview",
+      run = function()
+        preview.close(state)
+      end,
+    },
+    {
+      keys = { "<CR>", "l", "<2-LeftMouse>" },
+      desc = "Open file or toggle directory",
+      run = function()
+        open_node(state)
+      end,
+    },
+    {
+      keys = { "h" },
+      desc = "Collapse directory or select parent",
+      run = function()
+        parent_node(state)
+      end,
+    },
+    {
+      keys = { "q" },
+      desc = "Close file tree",
+      run = function()
+        M.close(state.tab)
+      end,
+    },
+    {
+      keys = { "s" },
+      desc = "Open file in vertical split",
+      run = function()
+        open_node(state, "vsplit")
+      end,
+    },
+    {
+      keys = { "S" },
+      desc = "Open file in horizontal split",
+      run = function()
+        open_node(state, "split")
+      end,
+    },
+    {
+      keys = { "t" },
+      desc = "Open file in new tab",
+      run = function()
+        open_node(state, "tab")
+      end,
+    },
+    {
+      keys = { "a" },
+      desc = "Create file or directory",
+      run = function()
+        operate(state, "create")
+      end,
+    },
+    {
+      keys = { "r" },
+      desc = "Move or rename file",
+      run = function()
+        operate(state, "rename")
+      end,
+    },
+    {
+      keys = { "d" },
+      desc = "Delete file or directory",
+      run = function()
+        operate(state, "delete")
+      end,
+    },
+    {
+      keys = { "R" },
+      desc = "Refresh file tree",
+      run = function()
         M.refresh(state)
-      end
-    end,
-    f = function()
-      local win = target_window(state)
-      reveal(state, api.nvim_buf_get_name(api.nvim_win_get_buf(win)))
-    end,
-    y = function()
-      local node = selected(state)
-      if node and node.path then
-        state.clipboard = { path = node.path, cut = false }
-        context:notify("copied path")
-      end
-    end,
-    x = function()
-      local node = selected(state)
-      if node and node.path and node.path ~= state.root then
-        state.clipboard = { path = node.path, cut = true }
-        context:notify("cut path")
-      end
-    end,
-    p = function()
-      local node, clip = selected(state), state.clipboard
-      if not node or not node.path or not clip then
-        return
-      end
-      local destination = (node.directory and node.path or vim.fs.dirname(node.path))
-        .. "/"
-        .. vim.fs.basename(clip.path)
-      local event, err = require("file_tools.operations")[clip.cut and "rename" or "copy"](clip.path, destination)
-      if event then
-        if clip.cut then
-          state.clipboard = nil
+      end,
+    },
+    {
+      keys = { "." },
+      desc = "Toggle hidden files",
+      run = function()
+        state.show_hidden = not state.show_hidden
+        M.refresh(state)
+      end,
+    },
+    {
+      keys = { "-" },
+      desc = "Use parent directory as tree root",
+      run = function()
+        state.root = vim.fs.dirname(state.root)
+        M.refresh(state)
+      end,
+    },
+    {
+      keys = { "C" },
+      desc = "Use selected directory as tree root",
+      run = function()
+        local node = selected(state)
+        if node and node.directory then
+          state.root = node.path
+          M.refresh(state)
         end
-        reveal(state, destination)
-      else
-        report(err)
-      end
-    end,
-    Y = function()
-      local node = selected(state)
-      if node and node.path then
-        vim.fn.setreg('"', node.path)
-        vim.fn.setreg("+", node.path)
-      end
-    end,
-    ["?"] = function()
-      context:notify(
-        "Tree keymaps\nEnter/l open or fold · h parent/fold · s/S split · t tab\nTab preview once · P toggle preview · Esc close preview\na create · r move · d delete · y/x copy/cut · p paste · Y copy path\n. hidden · R refresh · - parent root · C set root · f reveal · q close\n/ search filenames with Neovim's normal search",
-        vim.log.levels.INFO
-      )
-    end,
+      end,
+    },
+    {
+      keys = { "f" },
+      desc = "Reveal current file in tree",
+      run = function()
+        local win = target_window(state)
+        reveal(state, api.nvim_buf_get_name(api.nvim_win_get_buf(win)))
+      end,
+    },
+    {
+      keys = { "y" },
+      desc = "Copy selected file",
+      run = function()
+        local node = selected(state)
+        if node and node.path then
+          state.clipboard = { path = node.path, cut = false }
+          context:notify("copied path")
+        end
+      end,
+    },
+    {
+      keys = { "x" },
+      desc = "Cut selected file",
+      run = function()
+        local node = selected(state)
+        if node and node.path and node.path ~= state.root then
+          state.clipboard = { path = node.path, cut = true }
+          context:notify("cut path")
+        end
+      end,
+    },
+    {
+      keys = { "p" },
+      desc = "Paste file",
+      run = function()
+        local node, clip = selected(state), state.clipboard
+        if not node or not node.path or not clip then
+          return
+        end
+        local destination = (node.directory and node.path or vim.fs.dirname(node.path))
+          .. "/"
+          .. vim.fs.basename(clip.path)
+        local event, err = require("file_tools.operations")[clip.cut and "rename" or "copy"](clip.path, destination)
+        if event then
+          if clip.cut then
+            state.clipboard = nil
+          end
+          reveal(state, destination)
+        else
+          report(err)
+        end
+      end,
+    },
+    {
+      keys = { "Y" },
+      desc = "Copy selected path to clipboard",
+      run = function()
+        local node = selected(state)
+        if node and node.path then
+          vim.fn.setreg('"', node.path)
+          vim.fn.setreg("+", node.path)
+        end
+      end,
+    },
+    {
+      keys = { "?" },
+      desc = "Show file tree help",
+      run = function()
+        context:notify(
+          "Tree keymaps\nEnter/l open or fold · h parent/fold · s/S split · t tab\nTab preview once · P toggle preview · Esc close preview\na create · r move · d delete · y/x copy/cut · p paste · Y copy path\n. hidden · R refresh · - parent root · C set root · f reveal · q close\n/ search filenames with Neovim's normal search",
+          vim.log.levels.INFO
+        )
+      end,
+    },
   }
-  local descriptions = {
-    ["<Tab>"] = "Preview selected file once",
-    P = "Toggle persistent file preview",
-    ["<Esc>"] = "Close file preview",
-    ["<CR>"] = "Open file or toggle directory",
-    l = "Open file or toggle directory",
-    ["<2-LeftMouse>"] = "Open file or toggle directory",
-    h = "Collapse directory or select parent",
-    q = "Close file tree",
-    s = "Open file in vertical split",
-    S = "Open file in horizontal split",
-    t = "Open file in new tab",
-    a = "Create file or directory",
-    r = "Move or rename file",
-    d = "Delete file or directory",
-    R = "Refresh file tree",
-    ["."] = "Toggle hidden files",
-    ["-"] = "Use parent directory as tree root",
-    C = "Use selected directory as tree root",
-    f = "Reveal current file in tree",
-    y = "Copy selected file",
-    x = "Cut selected file",
-    p = "Paste file",
-    Y = "Copy selected path to clipboard",
-    ["?"] = "Show file tree help",
-  }
-  for key, callback in pairs(keys) do
-    vim.keymap.set(
-      "n",
-      key,
-      callback,
-      { buffer = state.buf, silent = true, nowait = true, desc = "File tree: " .. descriptions[key] }
-    )
+
+  for _, mapping in ipairs(mappings) do
+    for _, key in ipairs(mapping.keys) do
+      vim.keymap.set("n", key, mapping.run, {
+        buffer = state.buf,
+        silent = true,
+        nowait = true,
+        desc = "File tree: " .. mapping.desc,
+      })
+    end
   end
 end
 
