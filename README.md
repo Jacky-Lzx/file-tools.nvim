@@ -11,7 +11,7 @@ File operations, a tab-local tree and reusable path workflows.
 ## Requirements
 
 Neovim **0.12+** and [base-tools.nvim](https://github.com/Jacky-Lzx/base-tools.nvim)
-with `context:notify()` and command error handler support.
+with `base_tools.split`, `context:notify()` and command error handler support.
 Theme, file icons and image previews have optional providers.
 
 ## Installation

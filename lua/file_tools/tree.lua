@@ -2,6 +2,7 @@ local api, uv = vim.api, vim.uv
 local context = require("file_tools.context")
 local path = require("file_tools.path")
 local preview = require("file_tools.preview")
+local split = require("base_tools.split")
 local M, states = {}, {}
 local ns = api.nvim_create_namespace("file_tools.tree")
 
@@ -9,7 +10,7 @@ local function options()
   return require("file_tools.config").options.tree
 end
 local function valid(state)
-  return state and state.win and api.nvim_win_is_valid(state.win)
+  return state and state.split and state.split:valid()
 end
 local function report(err)
   context:notify(err, vim.log.levels.ERROR)
@@ -583,8 +584,7 @@ local function map(state)
 
   for _, mapping in ipairs(mappings) do
     for _, key in ipairs(mapping.keys) do
-      vim.keymap.set("n", key, mapping.run, {
-        buffer = state.buf,
+      state.split:map("n", key, mapping.run, {
         silent = true,
         nowait = true,
         desc = "File tree: " .. mapping.desc,
@@ -618,86 +618,78 @@ function M.open(opts)
   end
   local root = path.absolute(opts.root or vim.fn.getcwd())
   assert(uv.fs_stat(root) and uv.fs_stat(root).type == "directory", "invalid tree root: " .. root)
+  local config = options()
   state = {
     tab = tab,
     root = root,
     expanded = {},
     watchers = {},
     nodes = {},
-    show_hidden = options().show_hidden,
+    show_hidden = config.show_hidden,
     target_win = current,
   }
-  states[tab] = state
-  state.buf = api.nvim_create_buf(false, true)
-  api.nvim_buf_set_name(state.buf, "file-tools://tree/" .. tab)
-  vim.b[state.buf].ui_tools_winbar = { text = "Files", align = "center" }
-  vim.b[state.buf].ui_tools_statusline = "file-tools"
-  vim.bo[state.buf].bufhidden = "wipe"
-  vim.bo[state.buf].filetype = "file-tools"
-  vim.bo[state.buf].swapfile = false
-  vim.bo[state.buf].undolevels = -1
-  state.win =
-    api.nvim_open_win(state.buf, opts.focus ~= false, { split = options().side, win = -1, width = options().width })
-  for name, value in pairs({
-    number = false,
-    relativenumber = false,
-    signcolumn = "no",
-    statuscolumn = "",
-    wrap = false,
-    cursorline = true,
-    winfixwidth = true,
-    winfixbuf = true,
-    foldcolumn = "0",
-    spell = false,
-    list = false,
-    winhighlight = "Normal:FileToolsNormal,NormalNC:FileToolsNormal,CursorLine:FileToolsCursorLine,WinSeparator:FileToolsWinSeparator",
-  }) do
-    vim.wo[state.win][name] = value
-  end
-  map(state)
-  api.nvim_create_autocmd("CursorMoved", {
-    buffer = state.buf,
-    callback = function()
-      preview.update(state, selected(state))
+
+  local view = split.open({
+    context = context,
+    enter = opts.focus ~= false,
+    config = { split = config.side, win = -1, width = config.width },
+    buf_options = { name = "file-tools://tree/" .. tab, swapfile = false, undolevels = -1 },
+    win_options = {
+      number = false,
+      relativenumber = false,
+      signcolumn = "no",
+      statuscolumn = "",
+      wrap = false,
+      cursorline = true,
+      winfixwidth = true,
+      winfixbuf = true,
+      foldcolumn = "0",
+      spell = false,
+      list = false,
+      winhighlight = "Normal:FileToolsNormal,NormalNC:FileToolsNormal,CursorLine:FileToolsCursorLine,WinSeparator:FileToolsWinSeparator",
+    },
+    on_buffer = function(buf)
+      vim.b[buf].ui_tools_winbar = { text = "Files", align = "center" }
+      vim.b[buf].ui_tools_statusline = "file-tools"
+      vim.bo[buf].filetype = "file-tools"
     end,
-  })
-  api.nvim_create_autocmd("BufWipeout", {
-    buffer = state.buf,
-    once = true,
-    callback = function()
-      preview.close(state)
-      stop_watchers(state)
+    on_close = function()
       if states[tab] == state then
         states[tab] = nil
       end
+      stop_watchers(state)
+      preview.close(state)
     end,
   })
-  if opts.reveal then
-    reveal(state, path.absolute(opts.reveal))
+  state.split, state.win, state.buf = view, view.win, view.buf
+  states[tab] = state
+
+  local ok, err = pcall(function()
+    map(state)
+    api.nvim_create_autocmd("CursorMoved", {
+      buffer = state.buf,
+      callback = function()
+        preview.update(state, selected(state))
+      end,
+    })
+    if opts.reveal then
+      reveal(state, path.absolute(opts.reveal))
+    end
+    M.refresh(state)
+  end)
+  if not ok then
+    view:close()
+    error(err, 0)
   end
-  M.refresh(state)
+
   return state
 end
 
 function M.close(tab)
   tab = tab or api.nvim_get_current_tabpage()
   local state = states[tab]
-  if not state then
-    return
-  end
-  preview.close(state)
-  stop_watchers(state)
-  states[tab] = nil
-  if valid(state) then
-    if #api.nvim_tabpage_list_wins(tab) == 1 then
-      vim.wo[state.win].winfixbuf = false
-      api.nvim_win_set_buf(state.win, api.nvim_create_buf(true, false))
-    else
-      api.nvim_win_close(state.win, true)
-    end
-  end
-  if api.nvim_buf_is_valid(state.buf) then
-    api.nvim_buf_delete(state.buf, { force = true })
+  if state then
+    state.split:close()
   end
 end
 
