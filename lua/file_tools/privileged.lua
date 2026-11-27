@@ -48,14 +48,15 @@ end
 local function open_auth_float()
   local style = require("file_tools.config").options.auth_style
   local options = require("base_tools.input").float_options(style, {
-    height = 4,
-    title = " sudo authentication ",
+    border_labels = {
+      top = { center = " sudo authentication " },
+      bottom = { right = " Esc cancel " },
+    },
   })
-  if options.config.title then
-    options.config.footer, options.config.footer_pos = " Esc cancel ", "right"
-  end
+
   options.context, options.enter = context, true
   options.buf_options = { swapfile = false }
+
   return require("base_tools.float").open(options)
 end
 
