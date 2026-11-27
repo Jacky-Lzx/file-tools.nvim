@@ -1,4 +1,6 @@
 local api, uv = vim.api, vim.uv
+local context = require("file_tools.context")
+local float = require("base_tools.float")
 local M = {}
 local media = {
   png = true,
@@ -56,17 +58,15 @@ function M.close(state)
   if not preview then
     return
   end
+
   state.preview = nil
+
   api.nvim_del_augroup_by_id(preview.group)
   if preview.view then
     preview.view:close()
   end
-  if api.nvim_win_is_valid(preview.win) then
-    api.nvim_win_close(preview.win, true)
-  end
-  if api.nvim_buf_is_valid(preview.buf) then
-    api.nvim_buf_delete(preview.buf, { force = true })
-  end
+
+  preview.float:close()
 end
 
 function M.update(state, node, force)
@@ -98,7 +98,7 @@ function M.update(state, node, force)
   local function current()
     return state.preview == preview
       and preview.generation == generation
-      and api.nvim_win_is_valid(preview.win)
+      and preview.float:valid()
       and api.nvim_buf_is_valid(preview.buf)
   end
   if preview.view then
@@ -142,7 +142,7 @@ function M.update(state, node, force)
       api.nvim_win_set_cursor(preview.win, { 1, 0 })
     end)
   end
-  api.nvim_win_set_config(preview.win, {
+  preview.float:update({
     title = " " .. vim.fn.strtrans(vim.fs.basename(node.path or "Preview")) .. " ",
   })
   if node.error or not node.path then
@@ -249,30 +249,30 @@ function M.open(state, node, follow)
     M.update(state, node, state.preview.path ~= (node and node.path))
     return
   end
-  local buf = api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  vim.bo[buf].swapfile = false
-  vim.bo[buf].undolevels = -1
-  local win = api.nvim_open_win(buf, false, layout(state))
-  local preview = { buf = buf, win = win, generation = 0, follow = follow == true }
+  local window = float.open({
+    context = context,
+    config = layout(state),
+    enter = false,
+    buf_options = { swapfile = false, undolevels = -1 },
+    win_options = {
+      wrap = false,
+      number = false,
+      relativenumber = false,
+      signcolumn = "no",
+      statuscolumn = "",
+      foldcolumn = "0",
+      foldenable = false,
+      spell = false,
+      list = false,
+      cursorline = false,
+      winbar = "",
+      winfixbuf = true,
+      winhighlight = "Normal:FileToolsNormal,FloatBorder:FileToolsWinSeparator",
+    },
+  })
+  local buf, win = window.buf, window.win
+  local preview = { float = window, buf = buf, win = win, generation = 0, follow = follow == true }
   state.preview = preview
-  for name, value in pairs({
-    wrap = false,
-    number = false,
-    relativenumber = false,
-    signcolumn = "no",
-    statuscolumn = "",
-    foldcolumn = "0",
-    foldenable = false,
-    spell = false,
-    list = false,
-    cursorline = false,
-    winbar = "",
-    winfixbuf = true,
-    winhighlight = "Normal:FileToolsNormal,FloatBorder:FileToolsWinSeparator",
-  }) do
-    vim.wo[win][name] = value
-  end
   preview.group = api.nvim_create_augroup("FileToolsPreview" .. buf, { clear = true })
   api.nvim_create_autocmd({ "WinLeave", "BufLeave", "BufWipeout" }, {
     group = preview.group,
@@ -299,8 +299,8 @@ function M.open(state, node, follow)
     group = preview.group,
     callback = function()
       if state.preview == preview and api.nvim_win_is_valid(state.win) then
-        api.nvim_win_set_config(win, layout(state))
-        if preview.view then
+        local updated = window:update(layout(state))
+        if updated and preview.view then
           preview.view:resize()
         end
       end
