@@ -46,8 +46,7 @@ local function deserialize(path)
 end
 
 local function open_auth_float()
-  local style = require("file_tools.config").options.auth_style
-  local options = require("base_tools.input").float_options(style, {
+  local options = require("base_tools.input").float_options(nil, {
     border_labels = {
       top = { center = " sudo authentication " },
       bottom = { right = " Esc cancel " },

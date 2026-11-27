@@ -31,7 +31,7 @@ exec "$@"
     script.write_text(r"""
 vim.opt.rtp:prepend(vim.env.FILE_TOOLS_ROOT)
 vim.o.swapfile = false
-require('file_tools').setup({ auth_style = { row = 3, width = 42, border = 'single' } })
+require('file_tools').setup()
 local api = vim.api
 local folder = vim.env.FILE_TOOLS_TEST_TMP
 local stage = folder .. '/stage'
@@ -105,7 +105,8 @@ local function next_case()
     assert(frame.height == 1, 'authentication input must occupy one row')
     assert(frame.title and frame.title[2][1] == ' sudo authentication ')
     assert(frame.footer and frame.footer[#frame.footer][1] == ' Esc cancel ')
-    assert(frame.row == 3 and frame.width == 42, 'authentication did not use the configured input style')
+    assert(frame.row == 3 and frame.col == 9 and frame.width == 80, 'unexpected authentication float geometry')
+    assert(frame.border[1] == '╭', 'authentication must use a rounded border')
     assert(vim.bo[auth_buf].buftype == 'terminal' and vim.fn.mode() == 't')
     if case == 'stale' then
       api.nvim_buf_set_lines(buf, 0, -1, false, { 'newer edits' })

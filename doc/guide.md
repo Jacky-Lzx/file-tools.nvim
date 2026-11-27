@@ -137,15 +137,12 @@ If an interactive `:write` fails to save the current file because of filesystem
 permissions, file-tools suggests `:FileTools sudo_write` alongside the original
 Neovim error.
 
-When sudo needs authentication, a focused terminal float opens. Enter your
-password directly at the sudo prompt. Press Esc or close the float to cancel.
+When sudo needs authentication, a focused, single-line terminal float opens
+near the top of the editor. Enter your password directly at the sudo prompt.
+Press Esc or close the float to cancel.
 Authentication and transfer share one sudo process so PTY-scoped and
 process-scoped credential caches work. Sudo handles password input without echo.
 Without an attached UI, an uncached credential fails with an explanatory message.
-
-Set `auth_style = { row = 3, border = "rounded" }` in `file_tools.setup()` to
-customize the authentication float. Pass the same window style to
-`input-tools` as its `window` option to match the appearance of text inputs.
 
 ```lua
 local files = require("file_tools")

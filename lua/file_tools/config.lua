@@ -24,7 +24,6 @@ local schema = require("base_tools.config").new({
       icons = { default = true, validate = boolean },
     },
   },
-  auth_style = { validate = validators.optional(validators.type("table")) },
   opener = { validate = validators.optional(validators.type("function")) },
 }, { context = require("file_tools.context") })
 
