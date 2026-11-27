@@ -386,9 +386,19 @@ local function operate(state, action)
   end
 
   if action == "create" then
+    local root = state.root
     local parent = node.directory and captured or vim.fs.dirname(captured)
-    input({ prompt = "Create (trailing / for directory): ", default = parent .. "/" }, function(value)
-      return ops.create(value, { directory = value:sub(-1) == "/" })
+    local relative = path.relative(root, parent) or parent
+    input({
+      prompt = "Create (trailing / for directory): ",
+      default = relative == "." and "" or relative .. "/",
+      completion_cwd = root,
+    }, function(value)
+      local ok, destination = pcall(path.absolute, value, root)
+      if not ok then
+        return nil, destination
+      end
+      return ops.create(destination, { directory = value:sub(-1) == "/" })
     end)
   elseif captured == state.root then
     report("select a child of the root")

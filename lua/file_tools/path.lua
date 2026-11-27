@@ -1,8 +1,8 @@
 local path = require("base_tools.path")
-local M = { remap = path.remap }
+local M = { remap = path.remap, relative = path.relative }
 
-function M.absolute(value)
-  return path.absolute(value, { symlinks = "parent" })
+function M.absolute(value, cwd)
+  return path.absolute(value, { cwd = cwd, symlinks = "parent" })
 end
 
 -- Keep the directory and suffix editable while selecting the rename target.

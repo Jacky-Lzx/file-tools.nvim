@@ -129,8 +129,11 @@ h.test("create, rename, delete and cancelled prompts", function()
   local open_input, open_select = input.open, select_window.open
   input.open = function(opts, callback)
     h.eq("file", opts.completion)
-    callback(h.root .. "/created.txt")
+    h.eq(h.root, opts.completion_cwd)
+    h.eq("", opts.default)
+    callback("created.txt")
   end
+  select(state, h.root)
   key("a")
   assert(vim.uv.fs_stat(h.root .. "/created.txt"))
   select(state, h.root .. "/created.txt")
@@ -161,6 +164,26 @@ h.test("create, rename, delete and cancelled prompts", function()
   key("d")
   assert(not vim.uv.fs_stat(h.root .. "/renamed.txt"))
   input.open, select_window.open = open_input, open_select
+end)
+
+h.test("create shows a tree-relative directory and accepts absolute destinations", function()
+  local state = tree.state()
+  select(state, h.root .. "/src")
+  local input = require("base_tools.input")
+  local open_input = input.open
+  local destinations = { "src/created/", h.root .. "/absolute.txt" }
+  input.open = function(opts, callback)
+    h.eq("src/", opts.default)
+    h.eq(h.root, opts.completion_cwd)
+    callback(table.remove(destinations, 1))
+  end
+  key("a")
+  key("a")
+  input.open = open_input
+  h.eq("directory", vim.uv.fs_stat(h.root .. "/src/created").type)
+  h.eq("file", vim.uv.fs_stat(h.root .. "/absolute.txt").type)
+  assert(vim.uv.fs_rmdir(h.root .. "/src/created"))
+  assert(vim.uv.fs_unlink(h.root .. "/absolute.txt"))
 end)
 
 h.test("rename selects the basename and retains path/suffix without a global provider", function()
