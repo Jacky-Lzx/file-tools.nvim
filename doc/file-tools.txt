@@ -13,7 +13,7 @@ CONTENTS                                                          *file-tools*
 ==============================================================================
 QUICK START                                            *file-tools-quickstart*
 
-Requires Neovim 0.12+ and base-tools.nvim on 'runtimepath'. Theme, file icons
+Requires Neovim 0.12+ and base-tools.nvim 0.1.x on 'runtimepath'. Theme, file icons
 and image previews have optional providers.
 
 >lua
@@ -27,12 +27,12 @@ package-manager examples are in README.md.
 ==============================================================================
 TROUBLESHOOTING                                   *file-tools-troubleshooting*
 
-Check the minimum Neovim version and feature dependencies first. Run
+Check the installed Neovim and base-tools.nvim versions first. Run
 :checkhealth file_tools to inspect availability. Global mappings shown in the
 README are configuration examples unless explicitly documented as plugin
 defaults. Keep one owner for each overridden UI or mapping.
 
-Requirements: Neovim 0.12+ and base-tools.nvim. No external program dependencies.
+Requirements: Neovim 0.12+ and base-tools.nvim 0.1.x. No external program dependencies.
 Optional dependency: theme-tools.nvim for shared semantic colors. Optional dependency:
 nvim-web-devicons for file type icons and colors. Optional dependency:
 image-tools.nvim for image and PDF previews. No mappings, netrw replacement,
