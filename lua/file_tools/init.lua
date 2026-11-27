@@ -14,9 +14,7 @@ function M.dispose()
   end
   local commands = package.loaded["file_tools.user_command"]
   if commands then
-    for _, name in ipairs({ "FileTools", "FileToolsRead", "FileToolsWrite" }) do
-      commands.delete(name)
-    end
+    commands.delete("FileTools")
   end
   require("file_tools.config").setup()
 end

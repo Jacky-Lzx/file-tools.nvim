@@ -43,15 +43,14 @@ local plugin = require("file_tools")
 vim.api.nvim_create_user_command("FileTools", function() end, {})
 local existing = vim.api.nvim_get_commands({}).FileTools
 local ok, err = pcall(plugin.setup)
-assert(not ok and err == "file-tools.nvim [user_command.create_many]: Command already exists: FileTools", tostring(err))
+assert(not ok and err == "file-tools.nvim [user_command.create]: Command already exists: FileTools", tostring(err))
 assert(vim.deep_equal(existing, vim.api.nvim_get_commands({}).FileTools))
 assert(vim.fn.exists(":FileToolsRead") == 0 and vim.fn.exists(":FileToolsWrite") == 0)
 vim.api.nvim_del_user_command("FileTools")
 
 plugin.setup()
-for _, name in ipairs({ "FileTools", "FileToolsRead", "FileToolsWrite" }) do
-  assert(vim.fn.exists(":" .. name) == 2, name)
-end
+assert(vim.fn.exists(":FileTools") == 2)
+assert(vim.fn.exists(":FileToolsRead") == 0 and vim.fn.exists(":FileToolsWrite") == 0)
 
 local notifications = {}
 local notify, create, read = vim.notify, plugin.create, plugin.privileged_read
@@ -62,14 +61,15 @@ end
 plugin.create = function()
   return nil, "unable to create fixture"
 end
-plugin.privileged_read = function()
+plugin.privileged_read = function(path, opts)
+  assert(path == nil and opts.force == false)
   plugin.setup(false)
 end
 
 local invoked, failure = pcall(function()
   vim.cmd("FileTools create")
   vim.cmd("FileTools create fixture")
-  vim.cmd("FileToolsRead")
+  vim.cmd("FileTools sudo_read")
   assert(plugin.open_at_cursor() == nil)
 end)
 vim.notify, plugin.create, plugin.privileged_read = notify, create, read
@@ -96,6 +96,28 @@ vim.cmd("FileTools create " .. original)
 assert(vim.uv.fs_stat(original))
 assert(vim.deep_equal(vim.fn.getcompletion("FileTools re", "cmdline"), { "refresh", "rename" }))
 assert(vim.deep_equal(vim.fn.getcompletion("FileTools open " .. root .. "/file", "cmdline"), { original }))
+assert(vim.deep_equal(vim.fn.getcompletion("FileTools su", "cmdline"), { "sudo_read", "sudo_write" }))
+assert(vim.deep_equal(vim.fn.getcompletion("FileTools sudo_r", "cmdline"), { "sudo_read" }))
+for _, command in ipairs({ "FileTools sudo_read", "FileTools sudo_read!", "FileTools sudo_write" }) do
+  assert(vim.deep_equal(vim.fn.getcompletion(command .. " " .. root .. "/file", "cmdline"), { original }))
+end
+
+local write = plugin.privileged_write
+local read_call
+local writes = {}
+plugin.privileged_read = function(path, opts)
+  read_call = { path = path, force = opts.force }
+end
+plugin.privileged_write = function(path)
+  writes[#writes + 1] = { path = path }
+end
+assert(not pcall(vim.cmd, "FileTools! sudo_read"))
+vim.cmd("FileTools sudo_read! " .. original)
+vim.cmd("FileTools sudo_write " .. renamed)
+vim.cmd("FileTools sudo_write")
+plugin.privileged_read, plugin.privileged_write = read, write
+assert(vim.deep_equal(read_call, { path = original, force = true }))
+assert(vim.deep_equal(writes, { { path = renamed }, {} }))
 
 vim.cmd("edit " .. vim.fn.fnameescape(original))
 vim.cmd("FileTools rename " .. renamed)

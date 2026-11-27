@@ -7,6 +7,10 @@ local function action_path(args)
   return path ~= "" and path or nil
 end
 
+local function sudo_read(args)
+  require("file_tools").privileged_read(action_path(args), { force = args.fargs[1] == "sudo_read!" })
+end
+
 function M.setup()
   local actions = {
     {
@@ -67,6 +71,20 @@ function M.setup()
         end
       end,
     },
+    {
+      name = "sudo_read",
+      run = sudo_read,
+    },
+    {
+      name = "sudo_read!",
+      run = sudo_read,
+    },
+    {
+      name = "sudo_write",
+      run = function(args)
+        require("file_tools").privileged_write(action_path(args))
+      end,
+    },
   }
 
   local group = require("base_tools.user_command").group("FileTools", {
@@ -76,7 +94,7 @@ function M.setup()
       context:notify("unknown FileTools action: " .. args.fargs[1], levels.ERROR)
     end,
   }, {
-    desc = "File tree and operations",
+    desc = "File tree and operations, including sudo read and write",
     context = context,
   })
 
@@ -88,31 +106,14 @@ function M.setup()
 
     local matches = {}
     for _, action in ipairs(actions) do
-      if vim.startswith(action.name, lead) then
+      if action.name ~= "sudo_read!" and vim.startswith(action.name, lead) then
         matches[#matches + 1] = action.name
       end
     end
     return matches
   end
 
-  local privileged = { nargs = "?", bang = true, complete = "file", desc = "Read or write a file using sudo" }
-  require("file_tools.user_command").create_many({
-    {
-      "FileToolsRead",
-      function(args)
-        require("file_tools").privileged_read(args.args ~= "" and args.args or nil, { force = args.bang })
-      end,
-      privileged,
-    },
-    {
-      "FileToolsWrite",
-      function(args)
-        require("file_tools").privileged_write(args.args ~= "" and args.args or nil, { force = args.bang })
-      end,
-      privileged,
-    },
-    group,
-  })
+  require("file_tools.user_command").create(group[1], group[2], group[3])
 end
 
 return M

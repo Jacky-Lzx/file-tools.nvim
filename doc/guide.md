@@ -14,7 +14,7 @@ With lazy.nvim:
   "Jacky-Lzx/file-tools.nvim",
   name = "file-tools.nvim",
   main = "file_tools",
-  cmd = { "FileTools", "FileToolsRead", "FileToolsWrite" },
+  cmd = { "FileTools" },
   dependencies = {
     "Jacky-Lzx/base-tools.nvim",
     { "Jacky-Lzx/theme-tools.nvim", name = "theme-tools.nvim" },
@@ -126,10 +126,12 @@ file-tools itself does not query document links or depend on an LSP plugin.
 
 ## Privileged files
 
-`:FileToolsRead[!] [path]` reads a file with sudo. Dirty buffers require `!`.
-`:FileToolsWrite [path]` writes a snapshot with sudo; omitted paths use the
-current file. An alternate destination keeps the original buffer name and dirty
-state. Normal `:write` and tree operations never escalate automatically.
+`:FileTools sudo_read [path]` reads a file with sudo into the current buffer.
+Use `:FileTools sudo_read! [path]` to discard unsaved changes.
+`:FileTools sudo_write [path]` writes a snapshot with sudo. Both subcommands
+use the current file when the path is omitted. An alternate write destination
+keeps the original buffer name and dirty state. Normal `:write` and tree
+operations never escalate automatically.
 
 Authentication opens a temporary terminal split only when a noninteractive
 sudo credential check fails. Authentication and transfer share one sudo process

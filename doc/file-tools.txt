@@ -47,6 +47,12 @@ COMMAND                                                  *file-tools-commands*
     :FileTools refresh
     :FileTools create path       Trailing / creates a directory.
     :FileTools rename path       Move the current file buffer to path.
+    :FileTools sudo_read[!] [path]
+                                 Read with sudo into the current buffer.
+                                 Use ! to discard unsaved changes.
+    :FileTools sudo_write [path] Write the current buffer with sudo.
+
+Omit the path for sudo_read or sudo_write to use the current file.
 
 The argument after the action is one literal path, including spaces. Do not
 add shell quotes. Commands report errors through vim.notify. Lua operations
