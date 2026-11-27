@@ -124,7 +124,8 @@ end)
 
 h.test("create, rename, delete and cancelled prompts", function()
   local state = tree.state()
-  local input, choose = vim.ui.input, vim.ui.select
+  local select_window = require("base_tools.select")
+  local input, open_select = vim.ui.input, select_window.open
   vim.ui.input = function(_, callback)
     callback(h.root .. "/created.txt")
   end
@@ -142,17 +143,22 @@ h.test("create, rename, delete and cancelled prompts", function()
   key("r")
   assert(vim.uv.fs_stat(h.root .. "/renamed.txt"))
   select(state, h.root .. "/renamed.txt")
-  vim.ui.select = function(_, _, callback)
-    callback("Cancel")
+  local answer
+  select_window.open = function(opts, callback)
+    h.eq("Permanently delete " .. h.root .. "/renamed.txt?", opts.prompt)
+    h.eq({ { label = "Yes", key = "y" }, { label = "No", key = "n" } }, opts.choices)
+    h.eq(2, opts.default)
+    callback(answer)
   end
   key("d")
   assert(vim.uv.fs_stat(h.root .. "/renamed.txt"))
-  vim.ui.select = function(_, _, callback)
-    callback("Delete permanently")
-  end
+  answer = 2
+  key("d")
+  assert(vim.uv.fs_stat(h.root .. "/renamed.txt"))
+  answer = 1
   key("d")
   assert(not vim.uv.fs_stat(h.root .. "/renamed.txt"))
-  vim.ui.input, vim.ui.select = input, choose
+  vim.ui.input, select_window.open = input, open_select
 end)
 
 h.test("rename selects the basename and retains path/suffix without a global provider", function()

@@ -423,15 +423,24 @@ local function operate(state, action)
       return event, err
     end, path.rename_default(captured, node.directory))
   elseif action == "delete" then
-    vim.ui.select({ "Cancel", "Delete permanently" }, { prompt = "Delete " .. label(captured) .. "?" }, function(value)
-      if value == "Delete permanently" then
-        local event, err = ops.delete(captured, { recursive = true })
-        if not event then
-          report(err)
-        end
-        if valid(state) then
-          M.refresh(state)
-        end
+    require("base_tools.select").open({
+      context = context,
+      title = "Confirm",
+      prompt = "Permanently delete " .. label(captured) .. "?",
+      choices = { { label = "Yes", key = "y" }, { label = "No", key = "n" } },
+      default = 2,
+    }, function(index)
+      if index ~= 1 or not valid(state) then
+        return
+      end
+
+      local event, err = ops.delete(captured, { recursive = true })
+      if not event then
+        report(err)
+      end
+
+      if valid(state) then
+        M.refresh(state)
       end
     end)
   end

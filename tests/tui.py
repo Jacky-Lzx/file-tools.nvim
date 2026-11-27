@@ -364,6 +364,24 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         drain(0.2)
         send("\x15" + str(fixture / "moved.txt") + "\r")
         snapshot(lambda v: (fixture / "moved.txt").exists() and not (fixture / "created.txt").exists(), "Rename prompt failed")
+        send("/moved.txt\r")
+        for exists in (True, False):
+            start = len(transcript)
+            send("d")
+            deadline = time.monotonic() + 3
+            while b"Permanently delete " not in transcript[start:] and time.monotonic() < deadline:
+                drain(0.05)
+            assert b"Permanently delete " in transcript[start:], "Delete confirmation did not appear"
+            send("\x1b[D")
+            snapshot(lambda v: "Permanently delete " in v["screen"] and not v["tree"]["focus"],
+                     "Left arrow removed the deletion question")
+            if exists:
+                send("\x1b[C")
+                snapshot(lambda v: "Permanently delete " in v["screen"] and not v["tree"]["focus"],
+                         "Right arrow removed the deletion question")
+            send("\r")
+            snapshot(lambda v: v["tree"]["focus"] and (fixture / "moved.txt").exists() == exists,
+                     "Delete confirmation applied the wrong answer")
         send(".")
         snapshot(lambda v: ".hidden" in "\n".join(v["tree"]["lines"]), "Hidden toggle failed")
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
