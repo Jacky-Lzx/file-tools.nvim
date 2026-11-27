@@ -7,15 +7,11 @@ function M.setup(opts)
 end
 
 function M.dispose()
-  for _, name in ipairs({ "tree", "privileged", "theme", "save_hint" }) do
+  for _, name in ipairs({ "tree", "privileged", "theme", "save_hint", "commands" }) do
     local module = package.loaded["file_tools." .. name]
     if module and module.dispose then
       module.dispose()
     end
-  end
-  local commands = package.loaded["file_tools.user_command"]
-  if commands then
-    commands.delete("FileTools")
   end
   require("file_tools.config").setup()
 end

@@ -1,6 +1,13 @@
+local user_command = require("base_tools.user_command")
 local context = require("file_tools.context")
 local levels = vim.log.levels
-local M = {}
+
+local M = user_command.new({
+  context = context,
+  on_error = function(err)
+    context:notify(err, levels.ERROR)
+  end,
+})
 
 local function action_path(args)
   local path = args.args:match("^%S+%s*(.-)$")
@@ -88,7 +95,7 @@ function M.setup()
     },
   }
 
-  local group = require("base_tools.user_command").group("FileTools", {
+  local group = user_command.group("FileTools", {
     default = "toggle",
     actions = actions,
     on_unknown = function(args)
@@ -114,7 +121,11 @@ function M.setup()
     return matches
   end
 
-  require("file_tools.user_command").create(group[1], group[2], group[3])
+  M.create(group[1], group[2], group[3])
+end
+
+function M.dispose()
+  M.delete("FileTools")
 end
 
 return M
