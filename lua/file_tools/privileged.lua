@@ -45,6 +45,20 @@ local function deserialize(path)
   return result
 end
 
+local function open_auth_float()
+  local style = require("file_tools.config").options.auth_style
+  local options = require("base_tools.input").float_options(style, {
+    height = 4,
+    title = " sudo authentication ",
+  })
+  if options.config.title then
+    options.config.footer, options.config.footer_pos = " Esc cancel ", "right"
+  end
+  options.context, options.enter = context, true
+  options.buf_options = { swapfile = false }
+  return require("base_tools.float").open(options)
+end
+
 local function operate(kind, path, opts)
   opts = opts or {}
   for _, key in ipairs({ "timeout_ms", "auth_timeout_ms" }) do
@@ -109,19 +123,19 @@ local function operate(kind, path, opts)
       vim.fn.jobstop(state.auth_job)
       state.auth_job = nil
     end
-    if state.auth_buf and api.nvim_buf_is_valid(state.auth_buf) then
-      if
-        api.nvim_get_current_buf() == state.auth_buf
-        and state.origin_win
-        and api.nvim_win_is_valid(state.origin_win)
-      then
-        api.nvim_set_current_win(state.origin_win)
-        vim.cmd.stopinsert()
-      end
-      api.nvim_buf_delete(state.auth_buf, { force = true })
-    end
     if state.group then
       api.nvim_del_augroup_by_id(state.group)
+    end
+    local view = state.auth_view
+    if view then
+      state.auth_view = nil
+      if api.nvim_get_current_win() == view.win then
+        vim.cmd.stopinsert()
+        if api.nvim_win_is_valid(state.origin_win) then
+          api.nvim_set_current_win(state.origin_win)
+        end
+      end
+      view:close()
     end
     vim.fn.delete(directory, "rf")
     state.error = err
@@ -138,15 +152,23 @@ local function operate(kind, path, opts)
     state.quiet = quiet
     finish("cancelled")
   end
+  local function auth_closed()
+    local view = state.auth_view
+    state.auth_view = nil
+    -- Let Neovim finish closing the window or wiping its buffer before releasing the float.
+    vim.schedule(function()
+      view:close()
+    end)
+    finish("cancelled")
+  end
   state.group = api.nvim_create_augroup("FileToolsPrivileged" .. buf, { clear = true })
   api.nvim_create_autocmd({ "BufWipeout", "VimLeavePre" }, {
     group = state.group,
     callback = function(ev)
-      if ev.event == "VimLeavePre" or ev.buf == buf or ev.buf == state.auth_buf then
-        if ev.buf == state.auth_buf then
-          state.auth_buf = nil -- It is already being wiped by the caller.
-        end
+      if ev.event == "VimLeavePre" or ev.buf == buf then
         finish("cancelled")
+      elseif state.auth_view and ev.buf == state.auth_view.buf then
+        auth_closed()
       end
     end,
   })
@@ -217,19 +239,33 @@ local function operate(kind, path, opts)
   end
   local function authenticate()
     state.origin_win = api.nvim_get_current_win()
-    vim.cmd("botright 8new")
-    state.auth_buf = api.nvim_get_current_buf()
-    vim.bo[state.auth_buf].bufhidden, vim.bo[state.auth_buf].swapfile = "wipe", false
+    local opened, view = pcall(open_auth_float)
+    if not opened then
+      finish(tostring(view))
+      return
+    end
+    if state.done then
+      view:close()
+      return
+    end
+    state.auth_view = view
+    api.nvim_create_autocmd("WinClosed", {
+      group = state.group,
+      pattern = tostring(view.win),
+      callback = auth_closed,
+    })
+    vim.keymap.set({ "n", "t" }, "<Esc>", function()
+      state.cancel()
+    end, { buffer = view.buf, nowait = true, desc = "Cancel sudo authentication" })
+
     -- Authentication and transfer must share a sudo invocation: credential
     -- caches may be scoped to a PTY or parent process. The fixed helper waits
     -- for a gate so edits made during the password prompt are checked first.
     local ready, gate = directory .. "/ready", directory .. "/go"
     local helper =
       'umask 077; : > "$1"; n=0; while [ ! -f "$2" ]; do n=$((n+1)); [ "$n" -lt 1200 ] || exit 124; sleep 0.1; done; exec /bin/dd "if=$3" "of=$4"'
-    local ok, job = pcall(
-      vim.fn.jobstart,
-      { sudo, "--", "/bin/sh", "-c", helper, "file-tools", ready, gate, source, destination },
-      {
+    local ok, job = pcall(api.nvim_buf_call, view.buf, function()
+      return vim.fn.jobstart({ sudo, "--", "/bin/sh", "-c", helper, "file-tools", ready, gate, source, destination }, {
         term = true,
         on_exit = function(_, code)
           vim.schedule(function()
@@ -239,10 +275,14 @@ local function operate(kind, path, opts)
             end
           end)
         end,
-      }
-    )
+      })
+    end)
     if not ok or job <= 0 then
       finish("Cannot start sudo authentication: " .. tostring(job))
+      return
+    end
+    if state.done then
+      vim.fn.jobstop(job)
       return
     end
     state.auth_job = job
@@ -272,7 +312,9 @@ local function operate(kind, path, opts)
         end
       end)
     )
-    vim.cmd.startinsert()
+    if api.nvim_get_current_win() == view.win then
+      vim.cmd.startinsert()
+    end
   end
   local prepared, failure = pcall(function()
     if kind == "write" then
