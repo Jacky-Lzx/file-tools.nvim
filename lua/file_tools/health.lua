@@ -12,10 +12,11 @@ function M.check()
     not ok
     or type(context.notify) ~= "function"
     or not pcall(require, "base_tools.config")
+    or not pcall(require, "base_tools.path")
     or not pcall(require, "base_tools.split")
   then
     vim.health.error(
-      "base-tools.nvim configuration, context notifications and split support are required",
+      "base-tools.nvim configuration, context notifications, paths and split support are required",
       { "Install or update base-tools.nvim" }
     )
   else

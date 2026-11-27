@@ -13,6 +13,7 @@
     "path:$BASE_TOOLS_PATH/lua/base_tools/config.lua",
     "path:$BASE_TOOLS_PATH/lua/base_tools/context.lua",
     "path:$BASE_TOOLS_PATH/lua/base_tools/input.lua",
+    "path:$BASE_TOOLS_PATH/lua/base_tools/path.lua",
     "path:$BASE_TOOLS_PATH/lua/base_tools/split.lua"
   ],
   "cases": [
@@ -382,7 +383,7 @@
   "fixtures": {
     "base-tools.nvim": {
       "repository": "Jacky-Lzx/base-tools.nvim",
-      "revision": "befa20e01876e4105467fccd3fdac67196a53e04",
+      "revision": "4832a64781b440b5e78694cf621faa12cb4a90cb",
       "path": "$BASE_TOOLS_PATH"
     },
     "theme-tools.nvim": {
