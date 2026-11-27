@@ -3,7 +3,37 @@ local context = require("file_tools.context")
 local path = require("file_tools.path")
 local preview = require("file_tools.preview")
 local split = require("base_tools.split")
-local M, states = {}, {}
+local M = {}
+
+--- Metadata for one rendered row, including the root and diagnostic rows.
+---@class file_tools.TreeNode
+---@field path? string Absolute path represented by the row.
+---@field name? string Basename of a directory entry.
+---@field depth? integer Indentation level. The root row uses -1.
+---@field directory? boolean Whether the row represents a directory.
+---@field link? boolean Whether the entry is a symbolic link.
+---@field error? boolean Whether the row displays a scan error or entry limit warning.
+---@field name_col? integer Zero-based byte column where the entry name begins.
+
+--- Runtime state of one open Files tree.
+---@class file_tools.TreeState
+---@field tab integer Neovim tabpage handle that owns the tree.
+---@field split base_tools.Split Split that manages the tree window and scratch buffer.
+---@field win integer Tree window ID.
+---@field buf integer Tree buffer number.
+---@field target_win integer Preferred window for opening files, validated before use.
+---@field root string Absolute path of the displayed root directory.
+---@field expanded table<string, boolean> Directory paths mapped to their expansion state.
+---@field nodes file_tools.TreeNode[] Rendered rows indexed by one-based buffer line number.
+---@field show_hidden boolean Whether to display dotfiles.
+---@field watchers table<string, uv.uv_fs_event_t> Filesystem watchers keyed by directory path.
+---@field pending? boolean Whether a deferred refresh is queued.
+---@field clipboard? { path: string, cut: boolean } Source path and copy or cut mode for paste.
+---@field preview? table Active preview state managed by file_tools.preview.
+
+--- Open trees keyed by tabpage handle. The split's close callback removes its entry.
+---@type table<integer, file_tools.TreeState>
+local states = {}
 local ns = api.nvim_create_namespace("file_tools.tree")
 
 local function options()
@@ -725,6 +755,8 @@ function M.find(opts)
   return M.open(opts)
 end
 
+--- Return the open Files tree state for the current tabpage, if present.
+---@return file_tools.TreeState?
 function M.state()
   return states[api.nvim_get_current_tabpage()]
 end
