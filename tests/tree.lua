@@ -47,6 +47,7 @@ h.test("toggle preserves editor focus and cursor without entering the tree", fun
 
   state = tree.toggle({ root = h.root, focus = true })
   h.eq(state.win, api.nvim_get_current_win())
+  h.eq("[File tree] Close file tree", vim.fn.maparg("q", "n", false, true).desc)
   tree.close()
   vim.bo.modified = false
 end)

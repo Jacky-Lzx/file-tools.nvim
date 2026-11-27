@@ -1,5 +1,5 @@
 local api, uv = vim.api, vim.uv
-local context = require("file_tools.context")
+local context = require("file_tools.context"):with_keymap_prefix("File tree")
 local path = require("file_tools.path")
 local preview = require("file_tools.preview")
 local split = require("base_tools.split")
@@ -649,7 +649,7 @@ local function map(state)
       state.split:map("n", key, mapping.run, {
         silent = true,
         nowait = true,
-        desc = "File tree: " .. mapping.desc,
+        desc = mapping.desc,
       })
     end
   end
