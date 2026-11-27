@@ -361,9 +361,19 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         # Search selects the newly created node without relying on its row number.
         send("/created.txt\r")
         send("r")
-        drain(0.2)
+        def rename_mode(mode):
+            return lambda v: v["mode"] == mode and not v["tree"]["focus"] and "Move to:" in v["screen"]
+
+        snapshot(rename_mode("s"), "Rename did not select the basename")
         send("\x1b")
-        snapshot(lambda v: (fixture / "created.txt").exists() and v["tree"]["focus"], "Escape did not cancel rename")
+        snapshot(rename_mode("n"), "Escape cancelled rename from Select mode")
+        send("i")
+        snapshot(rename_mode("i"), "Rename did not enter Insert mode")
+        send("\x1b")
+        snapshot(rename_mode("n"), "Escape cancelled rename from Insert mode")
+        send("\x1b")
+        snapshot(lambda v: (fixture / "created.txt").exists() and v["tree"]["focus"],
+                 "Escape did not cancel rename from Normal mode")
         send("r")
         drain(0.2)
         send("moved\r")

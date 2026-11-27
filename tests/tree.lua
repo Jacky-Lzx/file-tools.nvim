@@ -1,7 +1,14 @@
 local h = dofile("tests/helpers.lua")
 local api = vim.api
 require("file_tools").setup({ tree = { show_hidden = false } })
+local input = require("base_tools.input")
+local new_input, rename_input = input.new, {}
+input.new = function(adapter)
+  h.eq(true, adapter.escape_to_normal)
+  return rename_input
+end
 local tree = require("file_tools.tree")
+input.new = new_input
 h.write(h.root .. "/b.txt")
 h.write(h.root .. "/a.txt")
 h.write(h.root .. "/.hidden")
@@ -124,7 +131,6 @@ end)
 
 h.test("create, rename, delete and cancelled prompts", function()
   local state = tree.state()
-  local input = require("base_tools.input")
   local select_window = require("base_tools.select")
   local open_input, open_select = input.open, select_window.open
   input.open = function(opts, callback)
@@ -137,12 +143,12 @@ h.test("create, rename, delete and cancelled prompts", function()
   key("a")
   assert(vim.uv.fs_stat(h.root .. "/created.txt"))
   select(state, h.root .. "/created.txt")
-  input.open = function(_, callback)
+  rename_input.open = function(_, callback)
     callback(nil)
   end
   key("r")
   assert(vim.uv.fs_stat(h.root .. "/created.txt"))
-  input.open = function(_, callback)
+  rename_input.open = function(_, callback)
     callback(h.root .. "/renamed.txt")
   end
   key("r")
@@ -164,12 +170,12 @@ h.test("create, rename, delete and cancelled prompts", function()
   key("d")
   assert(not vim.uv.fs_stat(h.root .. "/renamed.txt"))
   input.open, select_window.open = open_input, open_select
+  rename_input.open = nil
 end)
 
 h.test("create shows a tree-relative directory and accepts absolute destinations", function()
   local state = tree.state()
   select(state, h.root .. "/src")
-  local input = require("base_tools.input")
   local open_input = input.open
   local destinations = { "src/created/", h.root .. "/absolute.txt" }
   input.open = function(opts, callback)
@@ -202,10 +208,8 @@ h.test("rename selects the basename and retains path/suffix without a global pro
     )
   end
   h.eq({ "/project/", { text = "dir.name", selected = true }, "" }, path.rename_default("/project/dir.name", true))
-  local input = require("base_tools.input")
-  local open_input = input.open
   local captured
-  input.open = function(opts, callback)
+  rename_input.open = function(opts, callback)
     captured = opts
     callback(nil)
   end
@@ -230,7 +234,7 @@ h.test("rename selects the basename and retains path/suffix without a global pro
   assert(status:find("new-name.txt", 1, true))
   assert(not vim.uv.fs_stat(h.root .. "/new-name.txt"), "preflight/preview wrote a file")
   assert(vim.uv.fs_stat(h.root .. "/a.txt"))
-  input.open = open_input
+  rename_input.open = nil
 end)
 
 h.test("filesystem watcher updates the tree", function()

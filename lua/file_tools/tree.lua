@@ -2,8 +2,10 @@ local api, uv = vim.api, vim.uv
 local context = require("file_tools.context"):with_keymap_prefix("File tree")
 local path = require("file_tools.path")
 local preview = require("file_tools.preview")
+local inputs = require("base_tools.input")
 local split = require("base_tools.split")
 local M = {}
+local rename_input = inputs.new({ escape_to_normal = true })
 
 --- Metadata for one rendered row, including the root and diagnostic rows.
 ---@class file_tools.TreeNode
@@ -372,7 +374,8 @@ local function operate(state, action)
 
   local function input(opts, callback)
     opts.context, opts.completion = context, "file"
-    require("base_tools.input").open(opts, function(value)
+    local controller = action == "rename" and rename_input or inputs
+    controller.open(opts, function(value)
       if not value or value == "" then
         return
       end

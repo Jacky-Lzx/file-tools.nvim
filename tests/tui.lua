@@ -215,7 +215,7 @@ local function snapshot()
   }
   vim.fn.writefile({ vim.json.encode(value) }, fixture .. "/snapshot.json")
 end
-vim.keymap.set({ "n", "i" }, "<F12>", snapshot)
+vim.keymap.set({ "n", "i", "s" }, "<F12>", snapshot)
 if not integrated then
   vim.keymap.set("n", "<F6>", function()
     require("file_tools").toggle({ root = fixture })
