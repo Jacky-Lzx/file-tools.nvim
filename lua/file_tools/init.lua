@@ -3,10 +3,11 @@ local M = {}
 function M.setup(opts)
   require("file_tools.config").setup(opts)
   require("file_tools.commands").setup()
+  require("file_tools.save_hint").setup()
 end
 
 function M.dispose()
-  for _, name in ipairs({ "tree", "privileged", "theme" }) do
+  for _, name in ipairs({ "tree", "privileged", "theme", "save_hint" }) do
     local module = package.loaded["file_tools." .. name]
     if module and module.dispose then
       module.dispose()

@@ -133,6 +133,10 @@ use the current file when the path is omitted. An alternate write destination
 keeps the original buffer name and dirty state. Normal `:write` and tree
 operations never escalate automatically.
 
+If an interactive `:write` fails to save the current file because of filesystem
+permissions, file-tools suggests `:FileTools sudo_write` alongside the original
+Neovim error.
+
 Authentication opens a temporary terminal split only when a noninteractive
 sudo credential check fails. Authentication and transfer share one sudo process
 so PTY-scoped and process-scoped credential caches also work. Passwords go directly to sudo's terminal;

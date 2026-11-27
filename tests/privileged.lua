@@ -161,4 +161,75 @@ h.test("privileged operations are exposed through FileTools only", function()
   assert(vim.fn.exists(":FileTools") == 2)
   assert(vim.fn.exists(":FileToolsRead") == 0 and vim.fn.exists(":FileToolsWrite") == 0)
 end)
+h.test("native permission failures suggest sudo_write", function()
+  local directory = h.root .. "/protected"
+  assert(uv.fs_mkdir(directory, 493))
+  local readonly = h.write(directory .. "/readonly")
+  assert(uv.fs_chmod(readonly, 292))
+  assert(uv.fs_chmod(directory, 365))
+  if uv.fs_access(directory, "WX") then
+    assert(uv.fs_chmod(directory, 493))
+    print("skip permissions: protected fixture is writable")
+    return
+  end
+
+  local old_path, notify = vim.env.PATH, vim.notify
+  local hints = {}
+  vim.env.PATH = h.root .. ":" .. old_path
+  vim.notify = function(message, level, opts)
+    assert(level == vim.log.levels.WARN and opts.title == "file-tools.nvim", message)
+    assert(message:find(":FileTools sudo_write", 1, true), message)
+    hints[#hints + 1] = message
+  end
+  local function write(keys)
+    api.nvim_feedkeys(":" .. keys, "xt", false)
+    local drained = false
+    vim.schedule(function()
+      drained = true
+    end)
+    assert(vim.wait(2000, function()
+      return drained
+    end, 5))
+  end
+  local function modify(path)
+    vim.cmd("edit! " .. vim.fn.fnameescape(path))
+    api.nvim_buf_set_lines(0, 0, -1, false, { "unsaved text" })
+  end
+  local ok, err = pcall(function()
+    modify(readonly)
+    write("w\r")
+    assert(vim.startswith(vim.v.errmsg, "E45:"))
+    assert(vim.bo.modified and #hints == 1)
+    write("w\27")
+    assert(#hints == 1)
+
+    modify(directory .. "/new")
+    for i = 2, 3 do
+      write("w\r")
+      assert(vim.startswith(vim.v.errmsg, "E212:"))
+      assert(vim.bo.modified and #hints == i)
+    end
+    write("silent! w\r")
+    assert(#hints == 3)
+
+    modify(h.root .. "/missing-parent/new")
+    write("w\r")
+    assert(vim.startswith(vim.v.errmsg, "E212:") and #hints == 3)
+    modify(h.root .. "/writable")
+    vim.bo.readonly = true
+    write("w\r")
+    assert(vim.startswith(vim.v.errmsg, "E45:") and #hints == 3)
+    vim.bo.readonly = false
+    write("w\r")
+    assert(not vim.bo.modified and #hints == 3)
+
+    require("file_tools").dispose()
+    modify(readonly)
+    write("w\r")
+    assert(vim.bo.modified and #hints == 3)
+  end)
+  vim.env.PATH, vim.notify = old_path, notify
+  assert(uv.fs_chmod(directory, 493))
+  assert(ok, err)
+end)
 h.finish()
