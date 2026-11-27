@@ -367,26 +367,11 @@ local function operate(state, action)
     return
   end
   local captured = node.path
-  local function input(prompt, default, callback, fragments)
-    local provider, opts = vim.ui.input, { prompt = prompt, default = default, completion = "file" }
-    if fragments then
-      local ok, tools = pcall(require, "input-tools")
-      if ok and type(tools) == "table" and type(tools.input) == "function" then
-        provider = tools.input
-        opts.vim_mode, opts.position, opts.default = true, "cursor", fragments
-        opts.hints = true
-        opts.validate = function(value)
-          local event, err = require("file_tools.operations").check_rename(captured, value)
-          return event ~= nil or err
-        end
-        opts.change_delay = 40
-        opts.on_change = function(value, context)
-          local ok, destination = pcall(path.absolute, value)
-          context.set_status(ok and destination ~= captured and ("Destination: " .. destination) or nil)
-        end
-      end
-    end
-    provider(opts, function(value)
+  local ops = require("file_tools.operations")
+
+  local function input(opts, callback)
+    opts.context, opts.completion = context, "file"
+    require("base_tools.input").open(opts, function(value)
       if not value or value == "" then
         return
       end
@@ -399,16 +384,30 @@ local function operate(state, action)
       end
     end)
   end
-  local ops = require("file_tools.operations")
+
   if action == "create" then
     local parent = node.directory and captured or vim.fs.dirname(captured)
-    input("Create (trailing / for directory): ", parent .. "/", function(value)
+    input({ prompt = "Create (trailing / for directory): ", default = parent .. "/" }, function(value)
       return ops.create(value, { directory = value:sub(-1) == "/" })
     end)
   elseif captured == state.root then
     report("select a child of the root")
   elseif action == "rename" then
-    input("Move to: ", captured, function(value)
+    input({
+      prompt = "Move to: ",
+      default = path.rename_default(captured, node.directory),
+      position = "cursor",
+      hints = true,
+      validate = function(value)
+        local event, err = ops.check_rename(captured, value)
+        return event ~= nil or err
+      end,
+      change_delay = 40,
+      on_change = function(value, change)
+        local ok, destination = pcall(path.absolute, value)
+        change.set_status(ok and destination ~= captured and ("Destination: " .. destination) or nil)
+      end,
+    }, function(value)
       local checked, failure = ops.check_rename(captured, value)
       if not checked then
         return nil, failure
@@ -421,7 +420,7 @@ local function operate(state, action)
         reveal(state, event.to)
       end
       return event, err
-    end, path.rename_default(captured, node.directory))
+    end)
   elseif action == "delete" then
     require("base_tools.select").open({
       context = context,

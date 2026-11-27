@@ -86,12 +86,12 @@ TREE                                                         *file-tools-tree*
     ?                       Show keys.
     /                       Native Neovim filename search.
 
-With optional input-tools.nvim, r opens a Vim-mode input and selects the file
-stem, with the cursor at the start. Directory prefixes and suffixes remain
-editable. The last extension is retained; .tar.* compound suffixes are retained
-together. Dotfiles without another dot and extensionless names are selected in
-full, as are directory names. Without input-tools, the existing vim.ui.input
-provider receives the complete path as a string. New-file prompts are unchanged.
+Both a and r open an editable base-tools input float. Creation starts with the
+destination directory. Rename selects the file stem, with the cursor at the
+start. Directory prefixes and suffixes remain editable. The selection keeps
+the last extension or .tar.* compound suffix in place. Dotfiles without
+another dot, extensionless filenames and directory names are selected in
+full. Enter confirms and Esc cancels.
 
 Rename inputs now show invalid destinations before closing. Preflight checks are
 read-only and final filesystem/LSP validation still runs when applying. An

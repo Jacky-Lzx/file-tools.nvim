@@ -124,20 +124,22 @@ end)
 
 h.test("create, rename, delete and cancelled prompts", function()
   local state = tree.state()
+  local input = require("base_tools.input")
   local select_window = require("base_tools.select")
-  local input, open_select = vim.ui.input, select_window.open
-  vim.ui.input = function(_, callback)
+  local open_input, open_select = input.open, select_window.open
+  input.open = function(opts, callback)
+    h.eq("file", opts.completion)
     callback(h.root .. "/created.txt")
   end
   key("a")
   assert(vim.uv.fs_stat(h.root .. "/created.txt"))
   select(state, h.root .. "/created.txt")
-  vim.ui.input = function(_, callback)
+  input.open = function(_, callback)
     callback(nil)
   end
   key("r")
   assert(vim.uv.fs_stat(h.root .. "/created.txt"))
-  vim.ui.input = function(_, callback)
+  input.open = function(_, callback)
     callback(h.root .. "/renamed.txt")
   end
   key("r")
@@ -158,7 +160,7 @@ h.test("create, rename, delete and cancelled prompts", function()
   answer = 1
   key("d")
   assert(not vim.uv.fs_stat(h.root .. "/renamed.txt"))
-  vim.ui.input, select_window.open = input, open_select
+  input.open, select_window.open = open_input, open_select
 end)
 
 h.test("rename selects the basename and retains path/suffix without a global provider", function()
@@ -177,18 +179,17 @@ h.test("rename selects the basename and retains path/suffix without a global pro
     )
   end
   h.eq({ "/project/", { text = "dir.name", selected = true }, "" }, path.rename_default("/project/dir.name", true))
-  local old = package.loaded["input-tools"]
+  local input = require("base_tools.input")
+  local open_input = input.open
   local captured
-  package.loaded["input-tools"] = {
-    input = function(opts, callback)
-      captured = opts
-      callback(nil)
-    end,
-  }
+  input.open = function(opts, callback)
+    captured = opts
+    callback(nil)
+  end
   local state = tree.state()
   select(state, h.root .. "/a.txt")
   key("r")
-  h.eq(true, captured.vim_mode)
+  h.eq("cursor", captured.position)
   h.eq("file", captured.completion)
   h.eq(path.rename_default(h.root .. "/a.txt", false), captured.default)
   h.eq(true, captured.hints)
@@ -206,7 +207,7 @@ h.test("rename selects the basename and retains path/suffix without a global pro
   assert(status:find("new-name.txt", 1, true))
   assert(not vim.uv.fs_stat(h.root .. "/new-name.txt"), "preflight/preview wrote a file")
   assert(vim.uv.fs_stat(h.root .. "/a.txt"))
-  package.loaded["input-tools"] = old
+  input.open = open_input
 end)
 
 h.test("filesystem watcher updates the tree", function()

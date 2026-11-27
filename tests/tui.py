@@ -353,16 +353,20 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         nested = snapshot(lambda v: bool(v.get("tree")), "Toggle did not reopen tree for nested file")
         assert nested["origin"] and nested["origin_cursor"] == child_frame["origin_cursor"]
         assert nested["tree"]["selected"] == child_frame["current"], "Toggle did not expand and reveal nested current file"
-        send("\x17h")  # Ctrl-w h: back to tree
+        send("\x17hgg")  # Return to Files and select its root for creation.
         send("a")
-        drain(0.2)
-        send("\x15" + str(fixture / "created.txt") + "\r")
+        snapshot(lambda v: v["mode"] == "i" and not v["tree"]["focus"], "Create float did not receive focus")
+        send("created.txt\r")
         snapshot(lambda v: (fixture / "created.txt").exists() and v.get("tree", {}).get("focus"), "Create prompt failed")
         # Search selects the newly created node without relying on its row number.
         send("/created.txt\r")
         send("r")
         drain(0.2)
-        send("\x15" + str(fixture / "moved.txt") + "\r")
+        send("\x1b")
+        snapshot(lambda v: (fixture / "created.txt").exists() and v["tree"]["focus"], "Escape did not cancel rename")
+        send("r")
+        drain(0.2)
+        send("moved\r")
         snapshot(lambda v: (fixture / "moved.txt").exists() and not (fixture / "created.txt").exists(), "Rename prompt failed")
         send("/moved.txt\r")
         for exists in (True, False):
