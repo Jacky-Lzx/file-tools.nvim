@@ -2,7 +2,8 @@ local user_command = require("base_tools.user_command")
 local context = require("file_tools.context")
 local levels = vim.log.levels
 
-local M = user_command.new({
+local M = {}
+local registry = user_command.new({
   context = context,
   on_error = function(err)
     context:notify(err, levels.ERROR)
@@ -121,11 +122,11 @@ function M.setup()
     return matches
   end
 
-  M.create(group[1], group[2], group[3])
+  registry.create(group[1], group[2], group[3])
 end
 
 function M.dispose()
-  M.delete("FileTools")
+  registry.delete("FileTools")
 end
 
 return M
