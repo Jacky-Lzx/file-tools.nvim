@@ -91,7 +91,7 @@ function M.setup()
     default = "toggle",
     actions = actions,
     on_unknown = function(args)
-      context:notify("unknown FileTools action: " .. args.fargs[1], levels.ERROR)
+      context:notify("unknown action: " .. args.fargs[1], levels.ERROR)
     end,
   }, {
     desc = "File tree and operations, including sudo read and write",
