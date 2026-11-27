@@ -39,12 +39,15 @@ local ns = api.nvim_create_namespace("file_tools.tree")
 local function options()
   return require("file_tools.config").options.tree
 end
+
 local function valid(state)
   return state and state.split and state.split:valid()
 end
+
 local function report(err)
   context:notify(err, vim.log.levels.ERROR)
 end
+
 local function label(text)
   return vim.fn.strtrans(text)
 end
@@ -70,6 +73,7 @@ local function queue_refresh(state)
   if state.pending or not valid(state) then
     return
   end
+
   state.pending = true
   vim.defer_fn(function()
     state.pending = false
@@ -89,11 +93,13 @@ local function watch(state, directories)
       state.watchers[name] = nil
     end
   end
+
   local count = vim.tbl_count(state.watchers)
   for name in pairs(directories) do
     if count >= 64 then
       break
     end
+
     if not state.watchers[name] then
       local watcher = uv.new_fs_event()
       if watcher then
@@ -104,6 +110,7 @@ local function watch(state, directories)
             queue_refresh(state)
           end)
         )
+
         if ok then
           state.watchers[name], count = watcher, count + 1
         else
@@ -119,6 +126,7 @@ function M.refresh(state, focus_path)
   if not valid(state) then
     return
   end
+
   local old = selected(state)
   focus_path = focus_path or (old and old.path)
   local lines, nodes, highlights, directories = {}, {}, {}, {}
@@ -134,16 +142,20 @@ function M.refresh(state, focus_path)
       devicons = provider
     end
   end
+
   local function append(node, text, group)
     nodes[#nodes + 1], lines[#lines + 1] = node, text
     highlights[#highlights + 1] = { #lines - 1, 0, #text, group }
   end
+
   append({ path = state.root, directory = true, depth = -1 }, label(state.root), "FileToolsRoot")
+
   local function walk(directory, depth)
     if #nodes >= limit then
       truncated = true
       return
     end
+
     local scan, err = uv.fs_scandir(directory)
     if not scan then
       append(
@@ -153,6 +165,7 @@ function M.refresh(state, focus_path)
       )
       return
     end
+
     directories[directory] = true
     local children = {}
     while true do
@@ -160,11 +173,13 @@ function M.refresh(state, focus_path)
       if not name then
         break
       end
+
       if state.show_hidden or name:sub(1, 1) ~= "." then
         if #children >= limit - #nodes then
           truncated = true
           break
         end
+
         children[#children + 1] = {
           name = name,
           path = vim.fs.joinpath(directory, name),
@@ -174,17 +189,21 @@ function M.refresh(state, focus_path)
         }
       end
     end
+
     table.sort(children, function(a, b)
       if a.directory ~= b.directory then
         return a.directory
       end
+
       return a.name:lower() == b.name:lower() and a.name < b.name or a.name:lower() < b.name:lower()
     end)
+
     for _, child in ipairs(children) do
       if #nodes >= limit then
         truncated = true
         break
       end
+
       local expanded = state.expanded[child.path]
       local prefix = string.rep("  ", depth)
       local icon, icon_group
@@ -200,33 +219,42 @@ function M.refresh(state, focus_path)
         elseif devicons then
           icon, icon_group = devicons.get_icon(child.name, nil, { default = true, strict = true })
         end
+
         icon = icon or ""
         icon = icon ~= "" and icon or nil
         icon_group = icon_group or (child.link and "FileToolsSymlink" or "FileToolsFile")
       end
+
       child.name_col = #prefix + (icon and #icon + 1 or 0)
+
       append(
         child,
         prefix .. (icon and icon .. " " or "") .. label(child.name) .. (child.link and " →" or ""),
         child.directory and "FileToolsDirectory" or child.link and "FileToolsSymlink" or "FileToolsFile"
       )
+
       if icon then
         highlights[#highlights + 1] = { #lines - 1, #prefix, #prefix + #icon, icon_group, 110 }
       end
+
       if child.directory and expanded then
         walk(child.path, depth + 1)
       end
     end
   end
+
   walk(state.root, 0)
+
   if truncated then
     append({ error = true }, "… entry limit reached; narrow the root", "FileToolsWarn")
   end
+
   state.nodes = nodes
   vim.bo[state.buf].modifiable = true
   api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
   vim.bo[state.buf].modifiable = false
   api.nvim_buf_clear_namespace(state.buf, ns, 0, -1)
+
   for _, item in ipairs(highlights) do
     api.nvim_buf_set_extmark(
       state.buf,
@@ -236,6 +264,7 @@ function M.refresh(state, focus_path)
       { end_col = item[3], hl_group = item[4], priority = item[5] or 100 }
     )
   end
+
   local row = math.min(api.nvim_win_get_cursor(state.win)[1], #lines)
   for index, node in ipairs(nodes) do
     if node.path == focus_path then
@@ -243,6 +272,7 @@ function M.refresh(state, focus_path)
       break
     end
   end
+
   local node = nodes[row]
   local col = node.name_col or 0
   api.nvim_win_set_cursor(state.win, { row, math.min(col, #lines[row]) })
@@ -254,6 +284,7 @@ local function reveal(state, name)
   if not name or name == "" or not path.contains(state.root, name) then
     return
   end
+
   local directory = vim.fs.dirname(name)
   while path.contains(state.root, directory) do
     state.expanded[directory] = true
@@ -262,6 +293,7 @@ local function reveal(state, name)
     end
     directory = vim.fs.dirname(directory)
   end
+
   M.refresh(state, name)
 end
 
@@ -629,28 +661,36 @@ function M.open(opts)
   if vim.fn.exists("#FileToolsTree") == 0 then
     M.setup()
   end
+
   opts = opts or {}
   local tab, current = api.nvim_get_current_tabpage(), api.nvim_get_current_win()
   local state = states[tab]
+
   if valid(state) then
     if opts.root then
       local root = path.absolute(opts.root)
       assert(uv.fs_stat(root) and uv.fs_stat(root).type == "directory", "invalid tree root: " .. root)
       state.root = root
     end
+
     if opts.reveal then
       reveal(state, path.absolute(opts.reveal))
     else
       M.refresh(state)
     end
+
     if opts.focus ~= false then
       api.nvim_set_current_win(state.win)
     end
+
     return state
   end
+
   local root = path.absolute(opts.root or vim.fn.getcwd())
   assert(uv.fs_stat(root) and uv.fs_stat(root).type == "directory", "invalid tree root: " .. root)
+
   local config = options()
+
   state = {
     tab = tab,
     root = root,
@@ -680,35 +720,43 @@ function M.open(opts)
       list = false,
       winhighlight = "Normal:FileToolsNormal,NormalNC:FileToolsNormal,CursorLine:FileToolsCursorLine,WinSeparator:FileToolsWinSeparator",
     },
+
     on_buffer = function(buf)
       vim.b[buf].ui_tools_winbar = { text = "Files", align = "center" }
       vim.b[buf].ui_tools_statusline = "file-tools"
       vim.bo[buf].filetype = "file-tools"
     end,
+
     on_close = function()
       if states[tab] == state then
         states[tab] = nil
       end
+
       stop_watchers(state)
       preview.close(state)
     end,
   })
+
   state.split, state.win, state.buf = view, view.win, view.buf
   states[tab] = state
 
   local ok, err = pcall(function()
     map(state)
+
     api.nvim_create_autocmd("CursorMoved", {
       buffer = state.buf,
       callback = function()
         preview.update(state, selected(state))
       end,
     })
+
     if opts.reveal then
       reveal(state, path.absolute(opts.reveal))
     end
+
     M.refresh(state)
   end)
+
   if not ok then
     view:close()
     error(err, 0)
@@ -820,4 +868,5 @@ function M.dispose()
 end
 
 M.setup()
+
 return M

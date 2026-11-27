@@ -51,6 +51,7 @@ function M.setup()
           context:notify("expected a path", levels.ERROR)
           return
         end
+
         local event, failure = require("file_tools").create(path, { directory = path:sub(-1) == "/" })
         if not event then
           context:notify(failure, levels.ERROR)

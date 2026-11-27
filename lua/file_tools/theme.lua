@@ -1,20 +1,21 @@
-local api = vim.api
 local M = {}
 local initialized, stop = false, nil
 
 -- Public groups are theme/user-owned; refresh only our private defaults.
 function M.define(name, value, fallback)
-  local api = vim.api
   local target = "FileToolsDefault" .. name:sub(#"FileTools" + 1)
+
   local function empty(group)
-    return vim.tbl_isempty(api.nvim_get_hl(0, { name = group, link = true, create = false }))
+    return vim.tbl_isempty(vim.api.nvim_get_hl(0, { name = group, link = true, create = false }))
   end
+
   if not fallback or empty(target) then
     local definition = vim.deepcopy(value)
     definition.default = nil
-    api.nvim_set_hl(0, target, definition)
+    vim.api.nvim_set_hl(0, target, definition)
   end
-  api.nvim_set_hl(0, name, { link = target, default = not empty(name) })
+
+  vim.api.nvim_set_hl(0, name, { link = target, default = not empty(name) })
 end
 
 local function fallback()
@@ -70,9 +71,9 @@ function M.setup()
   end
   initialized = true
   fallback()
-  local group = api.nvim_create_augroup("FileToolsTheme", { clear = true })
-  api.nvim_create_autocmd("User", { group = group, pattern = "ThemeToolsReady", callback = attach })
-  api.nvim_create_autocmd("ColorScheme", {
+  local group = vim.api.nvim_create_augroup("FileToolsTheme", { clear = true })
+  vim.api.nvim_create_autocmd("User", { group = group, pattern = "ThemeToolsReady", callback = attach })
+  vim.api.nvim_create_autocmd("ColorScheme", {
     group = group,
     callback = function()
       if not attach() then
@@ -89,7 +90,7 @@ function M.dispose()
     stop = nil
   end
   initialized = false
-  pcall(api.nvim_del_augroup_by_name, "FileToolsTheme")
+  pcall(vim.api.nvim_del_augroup_by_name, "FileToolsTheme")
 end
 
 return M
