@@ -108,13 +108,13 @@ releases its resources.
 FLOATING PREVIEW                                          *file-tools-preview*
 
 Press <Tab> to preview the selected file in a nonfocusable float beside Files.
-Repeated <Tab> keeps it open; moving to another file closes this single
-preview. P toggles following preview, which updates as the selection moves. P
-on a single preview enables following; <Tab> returns to single preview. <Esc>,
-leaving Files (including opening a file) or closing the tree releases the
-window and renderer. Selecting a directory closes any open preview. <Tab> and
-P do nothing on directories, including the root row. Terminal resizing adjusts
-the float and reuses uploaded image pixels.
+Repeated <Tab> keeps it open until the selection moves. P enables following on
+a file, and <Tab> switches to single preview.
+Selecting a directory, including the root row, hides the float. An enabled
+following preview resumes automatically on the next file. P turns following
+off even while the float is hidden. <Esc>, leaving Files (including opening a
+file) or closing the tree stops the preview and releases the window and
+renderer. Terminal resizing adjusts the float and reuses uploaded image pixels.
 
 Text previews read at most 256 KiB, display up to 500 lines and truncate lines
 to 2000 bytes. Other binary files show a placeholder. Previews use the file on

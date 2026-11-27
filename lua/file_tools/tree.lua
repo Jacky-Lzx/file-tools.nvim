@@ -30,6 +30,7 @@ local M = {}
 ---@field pending? boolean Whether a deferred refresh is queued.
 ---@field clipboard? { path: string, cut: boolean } Source path and copy or cut mode for paste.
 ---@field preview? table Active preview state managed by file_tools.preview.
+---@field preview_follow? boolean Resume the preview when moving from a directory to a file.
 
 --- Open trees keyed by tabpage handle. The split's close callback removes its entry.
 ---@type table<integer, file_tools.TreeState>
@@ -740,6 +741,13 @@ function M.open(opts)
 
   local ok, err = pcall(function()
     map(state)
+
+    api.nvim_create_autocmd({ "WinLeave", "BufLeave" }, {
+      buffer = state.buf,
+      callback = function()
+        preview.close(state)
+      end,
+    })
 
     api.nvim_create_autocmd("CursorMoved", {
       buffer = state.buf,

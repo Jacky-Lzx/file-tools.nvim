@@ -53,7 +53,7 @@ local function layout(state)
   }
 end
 
-function M.close(state)
+local function hide(state)
   local preview = state.preview
   if not preview then
     return
@@ -69,19 +69,12 @@ function M.close(state)
   preview.float:close()
 end
 
-function M.update(state, node, force)
-  local preview = state.preview
-  if not preview or not node then
-    return
-  end
-  if node.directory then
-    M.close(state)
-    return
-  end
-  if preview.generation > 0 and not preview.follow and preview.path ~= node.path and not force then
-    M.close(state)
-    return
-  end
+function M.close(state)
+  state.preview_follow = nil
+  hide(state)
+end
+
+local function render(state, preview, node, force)
   local stat = node.path and uv.fs_stat(node.path)
   local revision = stat and { stat.size, stat.mtime, stat.ctime, stat.ino }
   if
@@ -239,16 +232,7 @@ function M.update(state, node, force)
   end, 35)
 end
 
-function M.open(state, node, follow)
-  if node and node.directory then
-    M.close(state)
-    return
-  end
-  if state.preview then
-    state.preview.follow = follow == true
-    M.update(state, node, state.preview.path ~= (node and node.path))
-    return
-  end
+local function open_window(state)
   local window = float.open({
     context = context,
     config = layout(state),
@@ -271,16 +255,9 @@ function M.open(state, node, follow)
     },
   })
   local buf, win = window.buf, window.win
-  local preview = { float = window, buf = buf, win = win, generation = 0, follow = follow == true }
+  local preview = { float = window, buf = buf, win = win, generation = 0 }
   state.preview = preview
   preview.group = api.nvim_create_augroup("FileToolsPreview" .. buf, { clear = true })
-  api.nvim_create_autocmd({ "WinLeave", "BufLeave", "BufWipeout" }, {
-    group = preview.group,
-    buffer = state.buf,
-    callback = function()
-      M.close(state)
-    end,
-  })
   api.nvim_create_autocmd("WinClosed", {
     group = preview.group,
     pattern = { tostring(win), tostring(state.win) },
@@ -306,11 +283,37 @@ function M.open(state, node, follow)
       end
     end,
   })
-  M.update(state, node)
+  return preview
+end
+
+function M.update(state, node, force)
+  if not node then
+    return
+  end
+
+  local preview = state.preview
+  if node.directory or (preview and not state.preview_follow and preview.path ~= node.path and not force) then
+    hide(state)
+    return
+  end
+
+  if preview or state.preview_follow then
+    render(state, preview or open_window(state), node, force)
+  end
+end
+
+function M.open(state, node, follow)
+  if not node or node.directory then
+    return
+  end
+
+  local preview = state.preview or open_window(state)
+  state.preview_follow = follow == true or nil
+  render(state, preview, node)
 end
 
 function M.toggle(state, node)
-  if state.preview and state.preview.follow then
+  if state.preview_follow then
     M.close(state)
   else
     M.open(state, node, true)

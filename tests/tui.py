@@ -287,9 +287,9 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         send("/src\r")
         snapshot(lambda v: not v.get("preview") and v["tree"]["focus"],
                  "Selecting a directory left the following preview open")
-        send("/current.txt\rP")
+        send("/current.txt\r")
         snapshot(lambda v: v.get("preview", {}).get("lines", [None])[0] == "current",
-                 "File preview did not reopen after selecting a directory")
+                 "Following preview did not resume after selecting a directory")
         send("P")
         snapshot(lambda v: not v.get("preview") and v["tree"]["focus"], "P did not hide preview")
         send("\t\x1b")

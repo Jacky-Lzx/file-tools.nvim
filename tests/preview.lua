@@ -68,7 +68,7 @@ h.test("Tab opens once, repeated Tab stays open and changing selection closes it
   wait_for(function()
     return lines(state)[1] == "first preview"
   end)
-  assert(not float.follow)
+  assert(not state.preview_follow)
   key("<Tab>")
   h.eq(float, state.preview)
   tree.refresh(state)
@@ -103,6 +103,7 @@ h.test("Tab and P never create a preview for folders or the root row", function(
     key("<Tab>")
     key("P")
     h.eq(nil, state.preview)
+    h.eq(nil, state.preview_follow)
     h.eq(state.win, api.nvim_get_current_win())
   end
   h.eq(0, created)
@@ -110,7 +111,7 @@ h.test("Tab and P never create a preview for folders or the root row", function(
   tree.close()
 end)
 
-h.test("selecting a folder closes following previews and cancels pending work", function()
+h.test("folders hide following previews and selecting a file resumes them", function()
   for _, settled in ipairs({ false, true }) do
     local state = open("a.txt")
     local float = state.preview
@@ -127,10 +128,34 @@ h.test("selecting a folder closes following previews and cancels pending work", 
     end)
     h.eq(nil, state.preview)
     select(state, "b.txt")
-    key("<Tab>")
+    assert(state.preview, "following preview did not resume after leaving a folder")
     wait_for(function()
       return lines(state)[1] == "second preview"
     end)
+    api.nvim_win_set_cursor(state.win, { 1, 0 })
+    api.nvim_exec_autocmds("CursorMoved", { buffer = state.buf })
+    h.eq(nil, state.preview)
+    select(state, "a.txt")
+    wait_for(function()
+      return lines(state)[1] == "first preview"
+    end)
+    tree.close()
+  end
+end)
+
+h.test("P, Escape and leaving Files stop following while the float is hidden", function()
+  for _, action in ipairs({ "P", "<Esc>", "leave" }) do
+    local state = open("a.txt")
+    select(state, "folder")
+    h.eq(nil, state.preview)
+    if action == "leave" then
+      api.nvim_set_current_win(state.target_win)
+      api.nvim_set_current_win(state.win)
+    else
+      key(action)
+    end
+    select(state, "b.txt")
+    h.eq(nil, state.preview)
     tree.close()
   end
 end)
@@ -142,13 +167,13 @@ h.test("P enables following from a single preview and Tab returns to single prev
   local float = state.preview
   key("P")
   h.eq(float, state.preview)
-  assert(float.follow)
+  assert(state.preview_follow)
   select(state, "b.txt")
   wait_for(function()
     return lines(state)[1] == "second preview"
   end)
   key("<Tab>")
-  assert(not float.follow)
+  assert(not state.preview_follow)
   h.eq(float, state.preview)
   select(state, "a.txt")
   h.eq(nil, state.preview)
