@@ -10,6 +10,7 @@ local function check_write_handlers(buf, name)
       local pattern = vim.fn.glob2regpat(handler.pattern)
       matches = vim.fn.match(name, pattern) >= 0 or vim.fn.match(vim.fs.basename(name), pattern) >= 0
     end
+
     assert(not matches, "buffer has a custom BufWriteCmd handler")
   end
 end
