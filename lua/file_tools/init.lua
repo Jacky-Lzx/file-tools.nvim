@@ -13,6 +13,7 @@ function M.dispose()
       module.dispose()
     end
   end
+
   require("file_tools.config").setup()
 end
 

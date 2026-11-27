@@ -366,6 +366,7 @@ local function operate(state, action)
   if not node or node.error then
     return
   end
+
   local captured = node.path
   local ops = require("file_tools.operations")
 
@@ -375,10 +376,12 @@ local function operate(state, action)
       if not value or value == "" then
         return
       end
+
       local ok, err = callback(value)
       if not ok then
         report(err)
       end
+
       if valid(state) then
         M.refresh(state)
       end
@@ -390,7 +393,7 @@ local function operate(state, action)
     local parent = node.directory and captured or vim.fs.dirname(captured)
     local relative = path.relative(root, parent) or parent
     input({
-      prompt = "Create (trailing / for directory): ",
+      prompt = "Create (trailing / for dir): ",
       default = relative == "." and "" or relative .. "/",
       completion_cwd = root,
     }, function(value)
@@ -422,9 +425,11 @@ local function operate(state, action)
       if not checked then
         return nil, failure
       end
+
       if checked.path == checked.to then
         return checked
       end
+
       local event, err = ops.rename(captured, value)
       if event and valid(state) then
         reveal(state, event.to)
@@ -836,6 +841,7 @@ end
 function M.setup()
   require("file_tools.theme").setup()
   local group = api.nvim_create_augroup("FileToolsTree", { clear = true })
+
   api.nvim_create_autocmd("BufEnter", {
     group = group,
     callback = function(ev)
@@ -848,6 +854,7 @@ function M.setup()
       end
     end,
   })
+
   api.nvim_create_autocmd("User", {
     group = group,
     pattern = "FileToolsChanged",
@@ -865,6 +872,7 @@ function M.setup()
       end
     end,
   })
+
   api.nvim_create_autocmd("User", {
     group = group,
     pattern = { "ThemeToolsReady", "ThemeToolsIconsChanged" },
@@ -874,6 +882,7 @@ function M.setup()
       end
     end,
   })
+
   api.nvim_create_autocmd("VimLeavePre", {
     group = group,
     callback = function()

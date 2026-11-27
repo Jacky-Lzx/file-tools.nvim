@@ -16,6 +16,7 @@ function M.rename_default(name, directory)
     end
     stem, suffix = stem or base, suffix or ""
   end
+
   return { name:sub(1, #name - #base), { text = stem, selected = true }, suffix }
 end
 

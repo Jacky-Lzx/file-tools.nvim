@@ -147,8 +147,10 @@ function M.delete(root)
       for _, client in ipairs(vim.lsp.get_clients({ bufnr = item.buf })) do
         vim.lsp.buf_detach_client(item.buf, client.id)
       end
+
       api.nvim_buf_set_name(item.buf, "")
       vim.b[item.buf].file_tools_deleted_path = item.name
+
       context:notify("kept unsaved deleted file as an unnamed buffer: " .. item.name, vim.log.levels.WARN)
     else
       local replacement
@@ -156,6 +158,7 @@ function M.delete(root)
         replacement = replacement or api.nvim_create_buf(true, false)
         api.nvim_win_set_buf(win, replacement)
       end
+
       api.nvim_buf_delete(item.buf, { force = true })
     end
   end

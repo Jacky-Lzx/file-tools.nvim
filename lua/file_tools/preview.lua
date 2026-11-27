@@ -85,39 +85,49 @@ local function render(state, preview, node, force)
   then
     return
   end
+
   preview.path, preview.revision = node.path, revision
   preview.generation = preview.generation + 1
+
   local generation = preview.generation
+
   local function current()
     return state.preview == preview
       and preview.generation == generation
       and preview.float:valid()
       and api.nvim_buf_is_valid(preview.buf)
   end
+
   if preview.view then
     preview.view:close()
     preview.view = nil
   end
+
   local function paint(draw)
     if not current() then
       return false
     end
+
     vim.bo[preview.buf].modifiable = true
     local ok, err = pcall(draw, preview.buf)
     vim.bo[preview.buf].modifiable = false
     if not ok then
       error(err)
     end
+
     return true
   end
+
   local function write(lines, filename)
     paint(function(buf)
       set_filetype(buf, "")
+
       pcall(vim.treesitter.stop, buf)
       vim.bo[buf].syntax = ""
       for index, line in ipairs(lines) do
         lines[index] = line:gsub("[\r\n]", " ")
       end
+
       api.nvim_buf_set_lines(buf, 0, -1, false, lines)
       local ft = filename and vim.filetype.match({ filename = filename, buf = buf }) or ""
       set_filetype(buf, ft)
@@ -127,27 +137,34 @@ local function render(state, preview, node, force)
           assert(vim.treesitter.query.get(lang, "highlights"), "No highlight query")
           vim.treesitter.start(buf, lang)
         end)
+
         if not ok then
           pcall(vim.treesitter.stop, buf)
           vim.bo[buf].syntax = ft
         end
       end
+
       api.nvim_win_set_cursor(preview.win, { 1, 0 })
     end)
   end
+
   preview.float:update({
     title = " " .. vim.fn.strtrans(vim.fs.basename(node.path or "Preview")) .. " ",
   })
+
   if node.error or not node.path then
     write({ "No preview available" })
     return
   end
+
   write({ "Loading preview…" })
+
   -- Invalidate old work immediately; coalesce rapid navigation before doing I/O.
   vim.defer_fn(function()
     if not current() then
       return
     end
+
     local extension = node.path:match("%.([^./]+)$")
     if extension and media[extension:lower()] then
       local loaded, image = pcall(require, "image_tools")
@@ -155,14 +172,17 @@ local function render(state, preview, node, force)
         write({ "Image/PDF preview requires image-tools.nvim" })
         return
       end
+
       if type(image.render) ~= "function" or type(image.supports) ~= "function" then
         write({ "image-tools.nvim needs the embedded render API" })
         return
       end
+
       if not image.supports(node.path) then
         write({ "Unsupported image format" })
         return
       end
+
       local ok, view, err = pcall(image.render, {
         path = node.path,
         buf = preview.buf,
@@ -176,6 +196,7 @@ local function render(state, preview, node, force)
           write({ "Preview: " .. tostring(message) })
         end,
       })
+
       if ok and view then
         if current() then
           preview.view = view
@@ -185,24 +206,30 @@ local function render(state, preview, node, force)
       else
         write({ "Preview: " .. tostring(ok and err or view) })
       end
+
       return
     end
+
     -- Bounded asynchronous reads keep large files and slow filesystems off the UI.
     uv.fs_open(node.path, uv.constants.O_RDONLY + uv.constants.O_NONBLOCK, 438, function(open_err, fd)
       if not fd then
         vim.schedule(function()
           write({ "Cannot preview: " .. tostring(open_err) })
         end)
+
         return
       end
+
       uv.fs_fstat(fd, function(stat_err, stat)
         if not stat or stat.type ~= "file" then
           uv.fs_close(fd)
           vim.schedule(function()
             write({ "Cannot preview: " .. tostring(stat_err or "not a regular file") })
           end)
+
           return
         end
+
         uv.fs_read(fd, math.min(stat.size, 256 * 1024), 0, function(read_err, data)
           uv.fs_close(fd)
           vim.schedule(function()
@@ -218,11 +245,14 @@ local function render(state, preview, node, force)
                 if #lines >= 500 then
                   break
                 end
+
                 lines[#lines + 1] = line:gsub("\r$", ""):sub(1, 2000)
               end
+
               if stat.size > #data or #lines >= 500 then
                 lines[#lines + 1] = "… preview truncated"
               end
+
               write(lines, node.path)
             end
           end)
@@ -254,10 +284,14 @@ local function open_window(state)
       winhighlight = "Normal:FileToolsNormal,FloatBorder:FileToolsWinSeparator",
     },
   })
+
   local buf, win = window.buf, window.win
   local preview = { float = window, buf = buf, win = win, generation = 0 }
+
   state.preview = preview
+
   preview.group = api.nvim_create_augroup("FileToolsPreview" .. buf, { clear = true })
+
   api.nvim_create_autocmd("WinClosed", {
     group = preview.group,
     pattern = { tostring(win), tostring(state.win) },
@@ -265,6 +299,7 @@ local function open_window(state)
       M.close(state)
     end,
   })
+
   api.nvim_create_autocmd("BufWipeout", {
     group = preview.group,
     buffer = buf,
@@ -272,6 +307,7 @@ local function open_window(state)
       M.close(state)
     end,
   })
+
   api.nvim_create_autocmd("VimResized", {
     group = preview.group,
     callback = function()
@@ -283,6 +319,7 @@ local function open_window(state)
       end
     end,
   })
+
   return preview
 end
 

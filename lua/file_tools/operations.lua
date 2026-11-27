@@ -5,6 +5,7 @@ local M, busy = {}, false
 
 local function validate(event, opts)
   local source = uv.fs_lstat(event.path)
+
   if event.kind == "Create" then
     assert(not source, "path already exists: " .. event.path)
     buffers.check_destination(event.path)
@@ -13,16 +14,20 @@ local function validate(event, opts)
     event.directory = source.type == "directory"
     assert(event.path ~= "/", "cannot operate on filesystem root")
   end
+
   if event.to then
     assert(not uv.fs_lstat(event.to), "destination already exists: " .. event.to)
     if event.directory then
       local parent = uv.fs_realpath(vim.fs.dirname(event.to))
       assert(parent and not path.contains(assert(uv.fs_realpath(event.path)), parent), "destination is inside source")
     end
+
     buffers.check_rename(event.path, event.to)
   end
+
   local parent = vim.fs.dirname(event.to or event.path)
   assert(uv.fs_stat(parent) and uv.fs_stat(parent).type == "directory", "parent directory does not exist: " .. parent)
+
   if event.kind == "Delete" then
     buffers.check_delete(event.path)
     if event.directory and not opts.recursive then
@@ -41,9 +46,11 @@ local function run(kind, name, to, opts)
   if busy then
     return nil, "another file operation is running"
   end
+
   busy = true
   opts = opts or {}
   local event, plans, mutated, deleting
+
   local ok, err = xpcall(function()
     event = {
       kind = kind,
@@ -51,11 +58,16 @@ local function run(kind, name, to, opts)
       to = to and path.absolute(to),
       directory = opts.directory or false,
     }
+
     validate(event, opts)
+
     plans = lsp.prepare(event)
+
     -- Requests can process editor events; recheck paths and buffers afterwards.
     validate(event, opts)
+
     lsp.apply(plans)
+
     -- A will-delete edit may have just modified the deleted file itself.
     if kind == "Rename" then
       assert(uv.fs_rename(event.path, event.to))
@@ -77,6 +89,7 @@ local function run(kind, name, to, opts)
     end
     publish(event)
   end, debug.traceback)
+
   busy = false
   if not ok then
     if plans and not mutated then
@@ -153,32 +166,40 @@ end
 function M.reconcile(event)
   local ok, err = xpcall(function()
     assert(event.kind == "Rename" or event.kind == "Delete" or event.kind == "Create", "invalid external event")
+
     event = vim.deepcopy(event)
     event.external = true
     event.path = path.absolute(event.path)
+
     if event.kind == "Rename" then
       event.to = path.absolute(event.to)
       assert(not uv.fs_lstat(event.path) and uv.fs_lstat(event.to), "external rename is not complete")
       event.directory = uv.fs_lstat(event.to).type == "directory"
+
       buffers.check_rename(event.path, event.to)
       buffers.rename(event.path, event.to)
     elseif event.kind == "Delete" then
       assert(not uv.fs_lstat(event.path), "external deletion is not complete")
+
       for _, item in ipairs(buffers.under(event.path)) do
         if item.name ~= event.path then
           event.directory = true
         end
       end
+
       buffers.delete(event.path)
     else
       assert(uv.fs_lstat(event.path), "external creation is not complete")
       event.directory = uv.fs_lstat(event.path).type == "directory"
     end
+
     publish(event)
   end, debug.traceback)
+
   if not ok then
     return nil, err
   end
+
   return true
 end
 
