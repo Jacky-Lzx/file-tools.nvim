@@ -26,7 +26,17 @@ for _, indent in ipairs({ -1, 1.5 }) do
   assert(not ok and vim.startswith(err, "file-tools.nvim [config.resolve]: tree.indent "), tostring(err))
 end
 assert(not pcall(plugin.setup, { lsp = { timeout_ms = 0 } }))
+assert(not pcall(plugin.setup, { lsp = true }))
+for _, enabled in ipairs({ false, true }) do
+  ok, err = pcall(plugin.setup, { lsp = { enabled = enabled } })
+  assert(not ok and err:find("Set lsp = false", 1, true), tostring(err))
+end
 assert(vim.deep_equal(configured, config.options))
+assert(vim.deep_equal(defaults.lsp, { timeout_ms = 1500 }))
+plugin.setup({ lsp = false })
+assert(config.options.lsp == false)
+plugin.setup({ lsp = { timeout_ms = 500 } })
+assert(vim.deep_equal(config.options.lsp, { timeout_ms = 500 }))
 plugin.open({ root = vim.fn.getcwd(), focus = false })
 assert(require("file_tools.tree").state())
 plugin.dispose()

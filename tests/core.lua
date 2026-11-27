@@ -168,6 +168,23 @@ h.test("LSP filters, workspace boundary and operation ordering", function()
   h.eq(2, #server.calls)
 end)
 
+h.test("lsp = false skips will requests and did notifications", function()
+  local server = client(1)
+  clients = { server }
+  local files = require("file_tools")
+  files.setup({ lsp = false })
+  local name = h.root .. "/lsp-disabled.lua"
+  assert(op.create(name))
+  assert(uv.fs_stat(name))
+  h.eq({}, server.calls)
+
+  files.setup({ lsp = { timeout_ms = 500 } })
+  assert(op.delete(name))
+  h.eq("workspace/willDeleteFiles", server.calls[1][1])
+  h.eq("workspace/didDeleteFiles", server.calls[2][1])
+  files.setup({})
+end)
+
 h.test("LSP timeout and unsafe edits abort before filesystem change", function()
   local from = h.write(h.root .. "/abort.lua")
   local server = client(1)

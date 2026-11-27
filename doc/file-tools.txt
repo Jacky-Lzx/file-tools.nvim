@@ -269,14 +269,15 @@ CONFIGURATION                                             *file-tools-options*
                                                            *file-tools-config*
 >
     require("file_tools").setup({
-      lsp = { enabled = true, timeout_ms = 1500 },
+      lsp = { timeout_ms = 1500 },
       tree = {
         width = 40, indent = 2, side = "left", show_hidden = false,
         follow = true, max_entries = 5000, icons = true,
       },
     })
 <
-tree.side is left or right. Use :checkhealth file_tools for diagnostics.
+Set lsp = false to disable LSP integration for file operations. It is enabled
+by default. tree.side is left or right. Use :checkhealth file_tools for diagnostics.
 
 ==============================================================================
 LUA API                                         *file-tools-reference-lua-api*
@@ -333,13 +334,15 @@ CONFIGURATION AND CHECKS       *file-tools-reference-configuration-and-checks*
 
 >lua
     require("file_tools").setup({
-      lsp = { enabled = true, timeout_ms = 1500 },
+      lsp = { timeout_ms = 1500 },
       tree = {
         width = 40, indent = 2, side = "left", show_hidden = false,
         follow = true, max_entries = 5000, icons = true,
       },
     })
 <
+
+Set lsp = false to disable LSP integration for file operations.
 
 `:help file-tools` documents the APIs, events, safeguards and limitations.
 `:checkhealth file_tools` checks dependencies. Run:

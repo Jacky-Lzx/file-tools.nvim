@@ -3,14 +3,22 @@ local boolean = validators.type("boolean")
 
 local schema = require("base_tools.config").new({
   lsp = {
-    fields = {
-      enabled = { default = true, validate = boolean },
-      timeout_ms = {
-        default = 1500,
+    default_choice = "enabled",
+    choices = {
+      enabled = {
+        fields = {
+          timeout_ms = {
+            default = 1500,
+            validate = function(value)
+              return type(value) == "number" and value > 0 and value < math.huge, "must be a positive finite number"
+            end,
+          },
+        },
         validate = function(value)
-          return type(value) == "number" and value > 0 and value < math.huge, "must be a positive finite number"
+          return value.enabled == nil, "field 'enabled' was removed. Set lsp = false to disable LSP integration."
         end,
       },
+      disabled = { value = false },
     },
   },
   tree = {

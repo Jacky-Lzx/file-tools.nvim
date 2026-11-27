@@ -140,17 +140,15 @@ end
 ---@param event file_tools.FileOperationEvent Validated file operation.
 ---@return file_tools.LspEditPlan[] plans Empty when LSP integration is disabled or no edits are returned.
 function M.prepare(event)
-  if not require("file_tools.config").options.lsp.enabled then
+  local options = require("file_tools.config").options.lsp
+  if options == false then
     return {}
   end
 
   local plans, seen = {}, {}
   for _, client in ipairs(M.targets(event, "will")) do
-    local response, err = client:request_sync(
-      "workspace/will" .. event.kind .. "Files",
-      params(event),
-      require("file_tools.config").options.lsp.timeout_ms
-    )
+    local response, err =
+      client:request_sync("workspace/will" .. event.kind .. "Files", params(event), options.timeout_ms)
 
     assert(
       response and not response.err,
@@ -235,7 +233,7 @@ function M.rollback(plans)
 end
 
 function M.notify(event)
-  if not require("file_tools.config").options.lsp.enabled then
+  if require("file_tools.config").options.lsp == false then
     return
   end
 
