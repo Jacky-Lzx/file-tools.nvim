@@ -106,10 +106,10 @@ local function run(kind, name, to, opts)
 end
 
 -- Read-only preflight shared with interactive rename validation.
-function M.check_rename(from, to)
+function M.check_rename(from, to, cwd)
   local ok, result = pcall(function()
     assert(type(to) == "string" and to ~= "" and not to:find("[%z\r\n]"), "Use a nonempty single-line path")
-    local event = { kind = "Rename", path = path.absolute(from), to = path.absolute(to) }
+    local event = { kind = "Rename", path = path.absolute(from), to = path.absolute(to, cwd) }
     if event.path ~= event.to then
       validate(event, {})
     end

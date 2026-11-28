@@ -115,19 +115,17 @@ Named actions include open, parent, open_vsplit, open_split, open_tab, preview,
 toggle_preview, close_preview, create, rename, delete, copy, cut, paste,
 copy_path, refresh, toggle_hidden, parent_root, set_root, reveal, close, and help.
 
-Both a and r open an editable base-tools input float. Creation shows the
-destination relative to the current tree root. Relative filenames and file
-completion use that root. Absolute paths are also accepted. Rename selects
-the file stem, with the cursor at the start. Directory prefixes and suffixes
-remain editable. The selection keeps the last extension or .tar.* compound
+The a and r keys open editable base-tools input floats. They show paths relative
+to the current tree root and use it for file completion. Absolute paths are
+also accepted. Rename selects the file stem, with the cursor at the start.
+Directory prefixes and suffixes remain editable. The selection keeps the last
+extension or .tar.* compound
 suffix in place. Dotfiles without another dot, extensionless filenames and
 directory names are selected in full. Enter confirms. In Rename, Esc leaves
 Insert or Select mode and Esc in Normal mode cancels.
 
-Rename inputs now show invalid destinations before closing. Preflight checks are
-read-only and final filesystem/LSP validation still runs when applying. An
-unchanged destination is a no-op. Drafts preview the normalized destination;
-errors take precedence over previews and mode hints. No file is moved by typing.
+Rename shows validation errors below the input. Preflight checks are read-only,
+and confirmation runs filesystem and LSP validation. An unchanged path is a no-op.
 
 Each tab has its own tree. Only expanded directories are scanned; directory
 symlinks are not traversed. Tree roots do not change cwd. Files open in the

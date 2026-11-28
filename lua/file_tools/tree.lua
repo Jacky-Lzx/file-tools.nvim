@@ -422,22 +422,23 @@ local function operate(state, action)
     report("select a child of the root")
     return false
   elseif action == "rename" then
+    local root = state.root
+    local relative = path.relative(root, captured) or captured
+    if vim.startswith(relative, "~") then
+      relative = "./" .. relative
+    end
     input({
-      prompt = "Move to: ",
-      default = path.rename_default(captured, node.directory),
+      prompt = "Rename: ",
+      default = path.rename_default(relative, node.directory),
+      completion_cwd = root,
       position = "cursor",
       hints = true,
       validate = function(value)
-        local event, err = ops.check_rename(captured, value)
+        local event, err = ops.check_rename(captured, value, root)
         return event ~= nil or err
       end,
-      change_delay = 40,
-      on_change = function(value, change)
-        local ok, destination = pcall(path.absolute, value)
-        change.set_status(ok and destination ~= captured and ("Destination: " .. destination) or nil)
-      end,
     }, function(value)
-      local checked, failure = ops.check_rename(captured, value)
+      local checked, failure = ops.check_rename(captured, value, root)
       if not checked then
         return nil, failure
       end
@@ -446,7 +447,7 @@ local function operate(state, action)
         return checked
       end
 
-      local event, err = ops.rename(captured, value)
+      local event, err = ops.rename(checked.path, checked.to)
       if event and valid(state) then
         reveal(state, event.to)
       end

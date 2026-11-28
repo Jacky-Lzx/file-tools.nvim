@@ -358,16 +358,18 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
                  "Tree reveal did not select the editor's file while keeping focus in Files")
         send("gga")  # Select the root for creation.
         snapshot(lambda v: v["mode"] == "i" and not v["tree"]["focus"], "Create float did not receive focus")
-        send("created.txt\r")
-        snapshot(lambda v: (fixture / "created.txt").exists() and v.get("tree", {}).get("focus"), "Create prompt failed")
+        created, moved = fixture / "src/created.txt", fixture / "src/moved.txt"
+        send("src/created.txt\r")
+        snapshot(lambda v: created.exists() and v.get("tree", {}).get("focus"), "Create prompt failed")
         # Search selects the newly created node without relying on its row number.
         send("/created.txt\r")
         rename_key = "r" if integrated else "gR"
         send(rename_key)
         def rename_mode(mode):
-            return lambda v: v["mode"] == mode and not v["tree"]["focus"] and "Move to:" in v["screen"]
+            return lambda v: v["mode"] == mode and not v["tree"]["focus"] and "Rename:" in v["screen"]
 
-        snapshot(rename_mode("s"), "Rename did not select the basename")
+        snapshot(lambda v: rename_mode("s")(v) and "Rename: src/created.txt" in v["screen"],
+                 "Rename did not show a tree-relative path with the basename selected")
         send("\x1b")
         snapshot(rename_mode("n"), "Escape cancelled rename from Select mode")
         send("i")
@@ -375,12 +377,16 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         send("\x1b")
         snapshot(rename_mode("n"), "Escape cancelled rename from Insert mode")
         send("\x1b")
-        snapshot(lambda v: (fixture / "created.txt").exists() and v["tree"]["focus"],
+        snapshot(lambda v: created.exists() and v["tree"]["focus"],
                  "Escape did not cancel rename from Normal mode")
         send(rename_key)
         drain(0.2)
-        send("moved\r")
-        snapshot(lambda v: (fixture / "moved.txt").exists() and not (fixture / "created.txt").exists(), "Rename prompt failed")
+        send("moved")
+        edited = snapshot(lambda v: rename_mode("i")(v) and "Rename: src/moved.txt" in v["screen"],
+                          "Rename did not keep the relative path and suffix while editing")
+        assert "Destination:" not in edited["screen"]
+        send("\r")
+        snapshot(lambda v: moved.exists() and not created.exists(), "Rename prompt failed")
         send("/moved.txt\r")
         for exists in (True, False):
             start = len(transcript)
@@ -397,7 +403,7 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
                 snapshot(lambda v: "Permanently delete " in v["screen"] and not v["tree"]["focus"],
                          "Right arrow removed the deletion question")
             send("\r")
-            snapshot(lambda v: v["tree"]["focus"] and (fixture / "moved.txt").exists() == exists,
+            snapshot(lambda v: v["tree"]["focus"] and moved.exists() == exists,
                      "Delete confirmation applied the wrong answer")
         send(".")
         snapshot(lambda v: ".hidden" in "\n".join(v["tree"]["lines"]), "Hidden toggle failed")
