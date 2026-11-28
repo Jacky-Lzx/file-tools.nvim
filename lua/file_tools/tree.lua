@@ -454,14 +454,11 @@ local function operate(state, action)
       return event, err
     end)
   elseif action == "delete" then
-    require("base_tools.select").open({
+    require("base_tools.select").confirm({
       context = context,
-      title = "Confirm",
       prompt = "Permanently delete " .. label(captured) .. "?",
-      choices = { { label = "Yes", key = "y" }, { label = "No", key = "n" } },
-      default = 2,
-    }, function(index)
-      if index ~= 1 or not valid(state) then
+    }, function(accepted)
+      if not accepted or not valid(state) then
         return
       end
 
