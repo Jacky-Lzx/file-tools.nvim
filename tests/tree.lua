@@ -344,4 +344,70 @@ h.test("opening from the only tree creates only the requested editor", function(
   end
 end)
 
+h.test("tree keymaps overlay defaults and dispatch actions with a scoped context", function()
+  local files = require("file_tools")
+  local handled, global, renamed = 0, 0, 0
+  vim.keymap.set("n", "r", function()
+    global = global + 1
+  end)
+  rename_input.open = function(_, callback)
+    renamed = renamed + 1
+    callback(nil)
+  end
+  files.setup({
+    tree = {
+      keymap = {
+        r = false,
+        ["<F2>"] = "rename",
+        z = {
+          "preview",
+          function(ctx)
+            h.eq(h.root, ctx.root)
+            h.eq(api.nvim_get_current_tabpage(), ctx.tab)
+            h.eq(api.nvim_get_current_win(), ctx.win)
+            h.eq(api.nvim_get_current_buf(), ctx.buf)
+            h.eq(h.root .. "/src", ctx.node.path)
+            ctx.node.path = "snapshot"
+            handled = handled + 1
+            return ctx.run("open")
+          end,
+          function()
+            handled = handled + 10
+          end,
+          desc = "Preview a file or fold a directory",
+        },
+      },
+    },
+  })
+  local state = tree.open({ root = h.root })
+  h.eq("[File tree] Close file tree", vim.fn.maparg("q", "n", false, true).desc)
+  h.eq("[File tree] Move or rename file", vim.fn.maparg("<F2>", "n", false, true).desc)
+  h.eq("[File tree] Preview a file or fold a directory", vim.fn.maparg("z", "n", false, true).desc)
+  key("r")
+  h.eq(1, global)
+  select(state, h.root .. "/a.txt")
+  key("<F2>")
+  h.eq(1, renamed)
+  select(state, h.root .. "/src")
+  key("z")
+  h.eq(1, handled)
+  assert(state.expanded[h.root .. "/src"], "The action did not read the original node from the tree")
+
+  local help
+  local notify = vim.notify
+  vim.notify = function(message)
+    help = message
+  end
+  key("?")
+  vim.notify = notify
+  assert(help:find("\n<F2>  Move or rename file", 1, true))
+  assert(help:find("\nz  Preview a file or fold a directory", 1, true))
+  assert(not help:find("\nr  ", 1, true))
+
+  tree.close()
+  files.setup()
+  vim.keymap.del("n", "r")
+  rename_input.open = nil
+end)
+
 h.finish()

@@ -360,7 +360,8 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         snapshot(lambda v: (fixture / "created.txt").exists() and v.get("tree", {}).get("focus"), "Create prompt failed")
         # Search selects the newly created node without relying on its row number.
         send("/created.txt\r")
-        send("r")
+        rename_key = "r" if integrated else "gR"
+        send(rename_key)
         def rename_mode(mode):
             return lambda v: v["mode"] == mode and not v["tree"]["focus"] and "Move to:" in v["screen"]
 
@@ -374,7 +375,7 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         send("\x1b")
         snapshot(lambda v: (fixture / "created.txt").exists() and v["tree"]["focus"],
                  "Escape did not cancel rename from Normal mode")
-        send("r")
+        send(rename_key)
         drain(0.2)
         send("moved\r")
         snapshot(lambda v: (fixture / "moved.txt").exists() and not (fixture / "created.txt").exists(), "Rename prompt failed")

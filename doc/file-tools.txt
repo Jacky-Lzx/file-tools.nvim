@@ -13,7 +13,7 @@ CONTENTS                                                          *file-tools*
 ==============================================================================
 QUICK START                                            *file-tools-quickstart*
 
-Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.2) on 'runtimepath'.
+Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.3) on 'runtimepath'.
 Theme, file icons and image previews have optional providers.
 
 >lua
@@ -32,7 +32,7 @@ Check the installed Neovim and base-tools.nvim versions first. Run
 README are configuration examples unless explicitly documented as plugin
 defaults. Keep one owner for each overridden UI or mapping.
 
-Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.2). No external
+Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.3). No external
 program dependencies.
 Optional dependency: theme-tools.nvim for shared semantic colors. Optional dependency:
 nvim-web-devicons for file type icons and colors. Optional dependency:
@@ -86,13 +86,43 @@ TREE                                                         *file-tools-tree*
     ?                       Show keys.
     /                       Native Neovim filename search.
 
+Tree keymaps                                           *file-tools-tree-keymap*
+
+Set tree.keymap to override individual normal-mode keys in newly opened trees.
+Set a key to false to skip its FileTools mapping and allow Neovim's normal key
+handling. Each other value is a named action, a Lua callback, or an ordered
+list of actions and callbacks with an optional desc.
+
+>lua
+    require("file_tools").setup({
+      tree = {
+        keymap = {
+          r = false,
+          ["<F2>"] = "rename",
+          gp = { "preview", "open", desc = "Preview a file or fold a directory" },
+        },
+      },
+    })
+<
+
+List entries run in order until one returns true. Callbacks receive ctx with
+root, tab, win, buf, and node (a snapshot of the selected row, when present).
+Use ctx.run(action) to run a named action and get its handled result. Actions
+that open an input or preview handle the key as soon as the window opens.
+The help action shows the resolved keys and descriptions for that tree.
+
+Named actions include open, parent, open_vsplit, open_split, open_tab, preview,
+toggle_preview, close_preview, create, rename, delete, copy, cut, paste,
+copy_path, refresh, toggle_hidden, parent_root, set_root, reveal, close, and help.
+
 Both a and r open an editable base-tools input float. Creation shows the
 destination relative to the current tree root. Relative filenames and file
 completion use that root. Absolute paths are also accepted. Rename selects
 the file stem, with the cursor at the start. Directory prefixes and suffixes
 remain editable. The selection keeps the last extension or .tar.* compound
 suffix in place. Dotfiles without another dot, extensionless filenames and
-directory names are selected in full. Enter confirms and Esc cancels.
+directory names are selected in full. Enter confirms. In Rename, Esc leaves
+Insert or Select mode and Esc in Normal mode cancels.
 
 Rename inputs now show invalid destinations before closing. Preflight checks are
 read-only and final filesystem/LSP validation still runs when applying. An

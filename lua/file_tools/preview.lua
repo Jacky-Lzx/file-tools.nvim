@@ -70,8 +70,10 @@ local function hide(state)
 end
 
 function M.close(state)
+  local active = state.preview ~= nil or state.preview_follow == true
   state.preview_follow = nil
   hide(state)
+  return active
 end
 
 local function render(state, preview, node, force)
@@ -341,20 +343,20 @@ end
 
 function M.open(state, node, follow)
   if not node or node.directory then
-    return
+    return false
   end
 
   local preview = state.preview or open_window(state)
   state.preview_follow = follow == true or nil
   render(state, preview, node)
+  return true
 end
 
 function M.toggle(state, node)
   if state.preview_follow then
-    M.close(state)
-  else
-    M.open(state, node, true)
+    return M.close(state)
   end
+  return M.open(state, node, true)
 end
 
 return M

@@ -27,6 +27,11 @@ for _, indent in ipairs({ -1, 1.5 }) do
 end
 assert(not pcall(plugin.setup, { lsp = { timeout_ms = 0 } }))
 assert(not pcall(plugin.setup, { lsp = true }))
+for _, keymap in ipairs({ { r = "unknown" }, { r = {} }, { ["<A-x>"] = "close", ["<M-x>"] = "close" } }) do
+  ok, err = pcall(plugin.setup, { tree = { keymap = keymap } })
+  assert(not ok and err:find("tree.keymap", 1, true), tostring(err))
+end
+assert(vim.fn.exists("#FileToolsTree") == 0, "Keymap validation activated the tree")
 for _, enabled in ipairs({ false, true }) do
   ok, err = pcall(plugin.setup, { lsp = { enabled = enabled } })
   assert(not ok and err:find("Set lsp = false", 1, true), tostring(err))

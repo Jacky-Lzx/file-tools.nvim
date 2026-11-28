@@ -4,13 +4,13 @@ File operations, a tab-local tree and reusable path workflows.
 
 ## Features
 
-- Browse a tree without changing global mappings or working directories.
+- Browse a tree with configurable local mappings and keep the working directory.
 - Create, rename, move and delete files with LSP file-operation integration.
 - Open paths, preview files and reconcile external filesystem changes.
 
 ## Requirements
 
-Neovim **0.12+** and [base-tools.nvim](https://github.com/Jacky-Lzx/base-tools.nvim) **0.1.x** (at least **0.1.2**).
+Neovim **0.12+** and [base-tools.nvim](https://github.com/Jacky-Lzx/base-tools.nvim) **0.1.x** (at least **0.1.3**).
 Theme, file icons and image previews have optional providers.
 
 ## Installation
