@@ -316,6 +316,11 @@ h.test("closing the only tree releases its native buffer lock", function()
     end
   end
   local win = state.win
+  local cursor = api.nvim_win_get_cursor(win)
+  key("f")
+  h.eq({ win }, api.nvim_tabpage_list_wins(0))
+  h.eq(win, api.nvim_get_current_win())
+  h.eq(cursor, api.nvim_win_get_cursor(win))
   tree.close()
   assert(api.nvim_win_is_valid(win))
   h.eq(false, vim.wo[win].winfixbuf)

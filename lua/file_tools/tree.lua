@@ -619,7 +619,10 @@ local actions = {
     keys = { "f" },
     desc = "Reveal current file in tree",
     run = function(state)
-      local win = target_window(state)
+      local win = file_window(state)
+      if not win then
+        return false
+      end
       return reveal(state, api.nvim_buf_get_name(api.nvim_win_get_buf(win)))
     end,
   },

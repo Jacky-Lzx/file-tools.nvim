@@ -353,8 +353,10 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         nested = snapshot(lambda v: bool(v.get("tree")), "Toggle did not reopen tree for nested file")
         assert nested["origin"] and nested["origin_cursor"] == child_frame["origin_cursor"]
         assert nested["tree"]["selected"] == child_frame["current"], "Toggle did not expand and reveal nested current file"
-        send("\x17hgg")  # Return to Files and select its root for creation.
-        send("a")
+        send("\x17hggf")  # Reveal the editor's file from the root row.
+        snapshot(lambda v: v["tree"]["focus"] and v["tree"]["selected"] == child_frame["current"],
+                 "Tree reveal did not select the editor's file while keeping focus in Files")
+        send("gga")  # Select the root for creation.
         snapshot(lambda v: v["mode"] == "i" and not v["tree"]["focus"], "Create float did not receive focus")
         send("created.txt\r")
         snapshot(lambda v: (fixture / "created.txt").exists() and v.get("tree", {}).get("focus"), "Create prompt failed")
