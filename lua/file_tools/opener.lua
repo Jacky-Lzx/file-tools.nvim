@@ -6,6 +6,7 @@ local function resolve(target)
   if target:match("^%a:[/\\]") or target:match("^%a[%w+.-]*:") or target:match("^[/\\]") then
     return target
   end
+
   if target == "~" or target:match("^~[/\\]") then
     return vim.fn.expand("~") .. target:sub(2)
   end
@@ -18,14 +19,17 @@ local function resolve(target)
   if vim.uv.fs_stat(from_file) then
     return from_file
   end
+
   if vim.uv.fs_stat(from_cwd) then
     return from_cwd
   end
+
   local root = vim.fs.root(0, { ".git" })
   local from_root = root and vim.fs.joinpath(root, target)
   if from_root and vim.uv.fs_stat(from_root) then
     return from_root
   end
+
   return from_cwd
 end
 
@@ -34,14 +38,17 @@ function M.open_external(target)
   if type(target) ~= "string" or vim.trim(target) == "" then
     return nil, "No path or URL found"
   end
+
   local open = require("file_tools.config").options.opener or vim.ui.open
   local ok, result, err = pcall(open, resolve(vim.trim(target)))
   if not ok then
     return nil, tostring(result)
   end
+
   if not result or err then
     return nil, err or "Failed to start system opener"
   end
+
   return true
 end
 
@@ -63,10 +70,12 @@ function M.open_at_cursor()
     local ok, expanded = pcall(vim.fn.expand, "<cfile>")
     target = ok and expanded or ""
   end
+
   local ok, err = M.open_external(target)
   if not ok then
     context:notify(err, vim.trim(target) == "" and vim.log.levels.WARN or vim.log.levels.ERROR)
   end
+
   return ok, err
 end
 
