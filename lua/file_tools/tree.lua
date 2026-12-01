@@ -5,6 +5,7 @@ local preview = require("file_tools.preview")
 local inputs = require("base_tools.input")
 local keymaps = require("base_tools.keymap")
 local split = require("base_tools.split")
+local clip = require("base_tools.text").clip
 local M = {}
 local rename_input = inputs.new({ escape_to_normal = true })
 local check_keymap = require("base_tools.context").checker(context, "tree.keymap")
@@ -18,6 +19,11 @@ local check_keymap = require("base_tools.context").checker(context, "tree.keymap
 ---@field link? boolean Whether the entry is a symbolic link.
 ---@field error? boolean Whether the row displays a scan error or entry limit warning.
 ---@field name_col? integer Zero-based byte column where the entry name begins.
+
+---@class file_tools.TreeLine
+---@field text string Unclipped display text.
+---@field group string
+---@field icon? { first: integer, last: integer, group: string }
 
 ---@class file_tools.TreeKeymapContext
 ---@field root string
@@ -37,6 +43,8 @@ local check_keymap = require("base_tools.context").checker(context, "tree.keymap
 ---@field root string Absolute path of the displayed root directory.
 ---@field expanded table<string, boolean> Directory paths mapped to their expansion state.
 ---@field nodes file_tools.TreeNode[] Rendered rows indexed by one-based buffer line number.
+---@field lines file_tools.TreeLine[] Display text and highlights indexed by buffer line number.
+---@field render_width? integer Width used for truncation. Nil when wrap is enabled.
 ---@field show_hidden boolean Whether to display dotfiles.
 ---@field watchers table<string, uv.uv_fs_event_t> Filesystem watchers keyed by directory path.
 ---@field pending? boolean Whether a deferred refresh is queued.
@@ -63,6 +71,68 @@ end
 
 local function label(text)
   return vim.fn.strtrans(text)
+end
+
+local function text_width(state)
+  if vim.wo[state.win].wrap then
+    return nil
+  end
+  local win = vim.fn.getwininfo(state.win)[1]
+  return win.width - win.textoff
+end
+
+local function render(state, width, row, col)
+  local lines, retained = {}, {}
+  for index, line in ipairs(state.lines) do
+    local text, last = line.text, #line.text
+    if width then
+      if index == 1 then
+        text = clip(text, width, { side = "start" })
+        last = #text
+      elseif state.nodes[index].name then
+        local _
+        text, _, last = clip(text, width)
+      end
+    end
+    lines[index], retained[index] = text, last
+  end
+
+  vim.bo[state.buf].modifiable = true
+  api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
+  vim.bo[state.buf].modifiable = false
+  api.nvim_buf_clear_namespace(state.buf, ns, 0, -1)
+
+  for index, line in ipairs(state.lines) do
+    api.nvim_buf_set_extmark(state.buf, ns, index - 1, 0, {
+      end_col = #lines[index],
+      hl_group = line.group,
+      priority = 100,
+    })
+
+    local icon = line.icon
+    if icon and icon.first < retained[index] then
+      api.nvim_buf_set_extmark(state.buf, ns, index - 1, icon.first, {
+        end_col = math.min(icon.last, retained[index]),
+        hl_group = icon.group,
+        priority = 110,
+      })
+    end
+  end
+
+  api.nvim_win_set_cursor(state.win, { row, math.min(col, retained[row]) })
+  state.render_width = width
+end
+
+local function update_width()
+  local state = states[api.nvim_get_current_tabpage()]
+  if not valid(state) or not state.nodes[1] then
+    return
+  end
+  local width = text_width(state)
+  if width ~= state.render_width then
+    local cursor = api.nvim_win_get_cursor(state.win)
+    render(state, width, cursor[1], cursor[2])
+  end
 end
 
 local function selected(state)
@@ -142,7 +212,7 @@ function M.refresh(state, focus_path)
 
   local old = selected(state)
   focus_path = focus_path or (old and old.path)
-  local lines, nodes, highlights, directories = {}, {}, {}, {}
+  local lines, nodes, directories = {}, {}, {}
   local config = options()
   local limit, truncated = config.max_entries, false
   local indent = string.rep(" ", config.indent)
@@ -158,9 +228,9 @@ function M.refresh(state, focus_path)
     end
   end
 
-  local function append(node, text, group)
-    nodes[#nodes + 1], lines[#lines + 1] = node, text
-    highlights[#highlights + 1] = { #lines - 1, 0, #text, group }
+  local function append(node, text, group, icon)
+    nodes[#nodes + 1] = node
+    lines[#lines + 1] = { text = text, group = group, icon = icon }
   end
 
   append({ path = state.root, directory = true, depth = -1 }, label(state.root), "FileToolsRoot")
@@ -241,12 +311,9 @@ function M.refresh(state, focus_path)
       append(
         child,
         prefix .. (icon and icon .. " " or "") .. label(child.name) .. (child.link and " →" or ""),
-        child.directory and "FileToolsDirectory" or child.link and "FileToolsSymlink" or "FileToolsFile"
+        child.directory and "FileToolsDirectory" or child.link and "FileToolsSymlink" or "FileToolsFile",
+        icon and { first = #prefix, last = #prefix + #icon, group = icon_group }
       )
-
-      if icon then
-        highlights[#highlights + 1] = { #lines - 1, #prefix, #prefix + #icon, icon_group, 110 }
-      end
 
       if child.directory and expanded then
         walk(child.path, depth + 1)
@@ -260,23 +327,7 @@ function M.refresh(state, focus_path)
     append({ error = true }, "… entry limit reached; narrow the root", "FileToolsWarn")
   end
 
-  state.nodes = nodes
-  vim.bo[state.buf].modifiable = true
-  api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
-  vim.bo[state.buf].modifiable = false
-  api.nvim_buf_clear_namespace(state.buf, ns, 0, -1)
-
-  for _, item in ipairs(highlights) do
-    api.nvim_buf_set_extmark(
-      state.buf,
-      ns,
-      item[1],
-      item[2],
-      { end_col = item[3], hl_group = item[4], priority = item[5] or 100 }
-    )
-  end
-
-  local row = math.min(api.nvim_win_get_cursor(state.win)[1], #lines)
+  local row = math.min(api.nvim_win_get_cursor(state.win)[1], #nodes)
   for index, node in ipairs(nodes) do
     if node.path == focus_path then
       row = index
@@ -285,8 +336,8 @@ function M.refresh(state, focus_path)
   end
 
   local node = nodes[row]
-  local col = node.name_col or 0
-  api.nvim_win_set_cursor(state.win, { row, math.min(col, #lines[row]) })
+  state.nodes, state.lines = nodes, lines
+  render(state, text_width(state), row, node.name_col or 0)
   watch(state, directories)
   preview.update(state, node)
 end
@@ -816,6 +867,7 @@ function M.open(opts)
     expanded = {},
     watchers = {},
     nodes = {},
+    lines = {},
     show_hidden = config.show_hidden,
     target_win = current,
   }
@@ -831,6 +883,8 @@ function M.open(opts)
       signcolumn = "no",
       statuscolumn = "",
       wrap = false,
+      linebreak = false,
+      sidescrolloff = 0,
       cursorline = true,
       winfixwidth = true,
       winfixbuf = true,
@@ -938,6 +992,17 @@ end
 function M.setup()
   require("file_tools.theme").setup()
   local group = api.nvim_create_augroup("FileToolsTree", { clear = true })
+
+  api.nvim_create_autocmd({ "WinResized", "TabEnter" }, {
+    group = group,
+    callback = update_width,
+  })
+
+  api.nvim_create_autocmd("OptionSet", {
+    group = group,
+    pattern = "wrap",
+    callback = update_width,
+  })
 
   api.nvim_create_autocmd("BufEnter", {
     group = group,

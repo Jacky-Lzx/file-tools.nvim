@@ -44,11 +44,16 @@ config_setup = input_path("FILE_TOOLS_CONFIG_SETUP") if configured else None
 adapter = input_path("FILE_TOOLS_TEST_ADAPTER", required=True) if integrated else None
 
 with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
-    fixture = Path(temporary).resolve()
+    fixture = Path(temporary).resolve() / "project-当前目录"
+    snapshot_file = fixture.parent / "snapshot.json"
+    fixture.mkdir()
     (fixture / "src").mkdir()
     (fixture / "src/child.txt").write_text("child\n")
     (fixture / "current.txt").write_text("current\n")
     (fixture / "current.lua").write_text("return {}\n")
+    long_name_prefix = "前缀_file"
+    long_name = long_name_prefix + "_name_with_a_long_tail_末"
+    (fixture / long_name).write_text("long name\n")
     if highlight_test:
         (fixture / "style.tex").write_text("\\usepackage{geometry}\n% preview comment\n\\geometry{left=0.75in}\n$x + \\alpha$\n")
     (fixture / ".hidden").write_text("hidden\n")
@@ -139,10 +144,10 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         deadline = time.monotonic() + timeout
         value = None
         while time.monotonic() < deadline:
-            (fixture / "snapshot.json").unlink(missing_ok=True)
+            snapshot_file.unlink(missing_ok=True)
             send("\x1b[24~")
-            if (fixture / "snapshot.json").exists():
-                value = json.loads((fixture / "snapshot.json").read_text())
+            if snapshot_file.exists():
+                value = json.loads(snapshot_file.read_text())
                 if predicate(value):
                     if value.get("tree"):
                         assert value["tree"]["textoff"] == 0, "Tree inherited an empty gutter: " + json.dumps(value["tree"])
@@ -214,6 +219,29 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
         assert reopened["tree"]["selected"] == before["current"], "Reopening did not reveal current file"
         send("\x17h")  # Enter Files explicitly for tree interaction
         opened = snapshot(lambda v: v.get("tree", {}).get("focus"), "Could not enter Files")
+        assert opened["tree"]["lines"][0].endswith(fixture.name)
+        root_label = "…" + fixture.name  # 17 display cells, including the wide characters.
+        send(":vertical resize 17\r")
+        narrow = snapshot(lambda v: v["tree"]["width"] == 17 and v["tree"]["lines"][0] == root_label,
+                          "Tree root did not clip from the left after narrowing")
+        assert root_label in narrow["screen"], "Clipped root did not reach rendered cells"
+        assert narrow["tree"]["root"] == str(fixture) and narrow["tree"]["cursor"] == opened["tree"]["cursor"]
+        clipped_file = next(line for line in narrow["tree"]["lines"] if long_name_prefix in line)
+        assert clipped_file.endswith("…") and clipped_file in narrow["screen"], narrow["screen"]
+        send(":set wrap\r")
+        wrapped = snapshot(lambda v: v["tree"]["lines"][0] == str(fixture)
+                           and any(line.endswith(long_name) for line in v["tree"]["lines"]),
+                           "Wrap did not restore the full root and filename")
+        assert clipped_file.removesuffix("…") in wrapped["screen"], "Filename wrapped before using the first row"
+        assert "末" in wrapped["screen"], "Wrapped filename tail did not reach rendered cells"
+        assert wrapped["tree"]["selected"] == opened["tree"]["selected"]
+        send(":lua vim.opt_local.wrap = false\r")
+        snapshot(lambda v: v["tree"]["lines"][0] == root_label and clipped_file in v["tree"]["lines"],
+                 "Disabling wrap did not restore clipping")
+        send(f':vertical resize {opened["tree"]["width"]}\r')
+        wide_file = next(line for line in opened["tree"]["lines"] if long_name_prefix in line)
+        snapshot(lambda v: v["tree"]["lines"][0] == opened["tree"]["lines"][0] and wide_file in v["tree"]["lines"],
+                 "Tree root and filename did not expand after widening")
         assert opened["directory_text"] in opened["tree"]["lines"]
         assert opened["directory_text"] in opened["screen"] and "current.txt" in opened["screen"]
         icon = opened["file_icon"]
@@ -452,9 +480,9 @@ with tempfile.TemporaryDirectory(prefix="file-tools-tui-") as temporary:
             destination = Path(evidence) / "file-tools-tui"
             destination.mkdir(parents=True, exist_ok=True)
             (destination / "terminal.log").write_bytes(transcript)
-            for name in ("snapshot.json", "nvim.log"):
-                if (fixture / name).exists():
-                    shutil.copyfile(fixture / name, destination / name)
+            for artifact in (snapshot_file, fixture / "nvim.log"):
+                if artifact.exists():
+                    shutil.copyfile(artifact, destination / artifact.name)
         send("\x1b:qa!\r")
         try:
             child.wait(timeout=3)

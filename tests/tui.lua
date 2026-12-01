@@ -213,7 +213,7 @@ local function snapshot()
       selected = tree.nodes[api.nvim_win_get_cursor(tree.win)[1]].path,
     } or nil,
   }
-  vim.fn.writefile({ vim.json.encode(value) }, fixture .. "/snapshot.json")
+  vim.fn.writefile({ vim.json.encode(value) }, vim.fs.dirname(fixture) .. "/snapshot.json")
 end
 vim.keymap.set({ "n", "i", "s" }, "<F12>", snapshot)
 if not integrated then
