@@ -367,24 +367,26 @@ h.test("tree keymaps overlay defaults and dispatch actions with a scoped context
   files.setup({
     tree = {
       keymap = {
-        r = false,
-        ["<F2>"] = "rename",
-        z = {
-          "preview",
-          function(ctx)
-            h.eq(h.root, ctx.root)
-            h.eq(api.nvim_get_current_tabpage(), ctx.tab)
-            h.eq(api.nvim_get_current_win(), ctx.win)
-            h.eq(api.nvim_get_current_buf(), ctx.buf)
-            h.eq(h.root .. "/src", ctx.node.path)
-            ctx.node.path = "snapshot"
-            handled = handled + 1
-            return ctx.run("open")
-          end,
-          function()
-            handled = handled + 10
-          end,
-          desc = "Preview a file or fold a directory",
+        bindings = {
+          r = false,
+          ["<F2>"] = "rename",
+          z = {
+            "preview",
+            function(ctx)
+              h.eq(h.root, ctx.root)
+              h.eq(api.nvim_get_current_tabpage(), ctx.tab)
+              h.eq(api.nvim_get_current_win(), ctx.win)
+              h.eq(api.nvim_get_current_buf(), ctx.buf)
+              h.eq(h.root .. "/src", ctx.node.path)
+              ctx.node.path = "snapshot"
+              handled = handled + 1
+              return ctx.run("open")
+            end,
+            function()
+              handled = handled + 10
+            end,
+            desc = "Preview a file or fold a directory",
+          },
         },
       },
     },

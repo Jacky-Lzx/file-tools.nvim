@@ -88,7 +88,9 @@ TREE                                                         *file-tools-tree*
 
 Tree keymaps                                           *file-tools-tree-keymap*
 
-Set tree.keymap to override individual normal-mode keys in newly opened trees.
+Set tree.keymap.bindings to override normal-mode keys in newly opened trees.
+The default strategy merges by key. Set strategy = "replace" to supply the
+entire map or clear it with empty bindings.
 Set a key to false to skip its FileTools mapping and allow Neovim's normal key
 handling. Each other value is a named action, a Lua callback, or an ordered
 list of actions and callbacks with an optional desc.
@@ -96,11 +98,11 @@ list of actions and callbacks with an optional desc.
 >lua
     require("file_tools").setup({
       tree = {
-        keymap = {
+        keymap = { bindings = {
           r = false,
           ["<F2>"] = "rename",
           gp = { "preview", "open", desc = "Preview a file or fold a directory" },
-        },
+        } },
       },
     })
 <

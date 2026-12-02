@@ -760,7 +760,7 @@ for name, action in pairs(actions) do
 end
 
 local function resolve_keymap(overrides)
-  local bindings = keymaps.resolve(overrides, {
+  local bindings = keymaps.resolve_config(overrides, {
     name = "tree.keymap",
     context = context,
     defaults = defaults,

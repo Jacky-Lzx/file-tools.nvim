@@ -28,9 +28,10 @@ end
 assert(not pcall(plugin.setup, { lsp = { timeout_ms = 0 } }))
 assert(not pcall(plugin.setup, { lsp = true }))
 for _, keymap in ipairs({ { r = "unknown" }, { r = {} }, { ["<A-x>"] = "close", ["<M-x>"] = "close" } }) do
-  ok, err = pcall(plugin.setup, { tree = { keymap = keymap } })
+  ok, err = pcall(plugin.setup, { tree = { keymap = { bindings = keymap } } })
   assert(not ok and err:find("tree.keymap", 1, true), tostring(err))
 end
+assert(not pcall(plugin.setup, { tree = { keymap = { r = "refresh" } } }))
 assert(vim.fn.exists("#FileToolsTree") == 0, "Keymap validation activated the tree")
 for _, enabled in ipairs({ false, true }) do
   ok, err = pcall(plugin.setup, { lsp = { enabled = enabled } })
@@ -47,9 +48,11 @@ assert(require("file_tools.tree").state())
 plugin.dispose()
 plugin.dispose()
 assert(not require("file_tools.tree").state())
+assert(not pcall(plugin.setup, { tree = { keymap = { r = "refresh" } } }))
 assert(vim.fn.exists("#FileToolsTree") == 0 and vim.fn.exists("#FileToolsTheme") == 0)
 assert(vim.deep_equal(config.options, defaults))
 plugin.setup(caller)
 plugin.open({ root = vim.fn.getcwd(), focus = false })
+assert(not pcall(plugin.setup, { tree = { keymap = { r = "refresh" } } }))
 assert(vim.fn.exists("#FileToolsTree") == 1)
 plugin.dispose()

@@ -27,7 +27,7 @@ if integrated then
   adapter.before_open()
   vim.cmd.cd(vim.fn.fnameescape(fixture))
 else
-  require("file_tools").setup({ tree = { follow = true, keymap = { r = false, gR = "rename" } } })
+  require("file_tools").setup({ tree = { follow = true, keymap = { bindings = { r = false, gR = "rename" } } } })
 end
 if not dashboard_test then
   vim.cmd.edit(vim.fn.fnameescape(fixture .. "/current.txt"))
