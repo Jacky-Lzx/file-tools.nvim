@@ -33,14 +33,10 @@ local function resolve(target)
   return from_cwd
 end
 
----Open a path or URI with the system application. Returns true or nil, error.
-function M.open_external(target)
-  if type(target) ~= "string" or vim.trim(target) == "" then
-    return nil, "No path or URL found"
-  end
-
+---Pass a resolved path or URI to the system opener as-is.
+function M.open_target(target)
   local open = require("file_tools.config").options.opener or vim.ui.open
-  local ok, result, err = pcall(open, resolve(vim.trim(target)))
+  local ok, result, err = pcall(open, target)
   if not ok then
     return nil, tostring(result)
   end
@@ -50,6 +46,14 @@ function M.open_external(target)
   end
 
   return true
+end
+
+---Open a path or URI with the system application. Returns true or nil, error.
+function M.open_external(target)
+  if type(target) ~= "string" or vim.trim(target) == "" then
+    return nil, "No path or URL found"
+  end
+  return M.open_target(resolve(vim.trim(target)))
 end
 
 ---Open the active Visual selection or the path/URI under the cursor.

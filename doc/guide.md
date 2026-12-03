@@ -41,6 +41,7 @@ paths with spaces supported; no shell quotes are needed.
 | Keys | Action |
 | --- | --- |
 | Enter, `l`, double-click | Open a file or fold a directory |
+| `go` | Open the selected file with the system application |
 | `h` | Collapse or select parent |
 | Tab | Open a single floating preview |
 | `P`, Esc | Toggle following preview, close preview |

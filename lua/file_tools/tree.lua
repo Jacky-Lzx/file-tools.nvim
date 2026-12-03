@@ -577,6 +577,22 @@ local actions = {
       return open_node(state)
     end,
   },
+  open_external = {
+    keys = { "go" },
+    desc = "Open selected file with the system application",
+    run = function(state)
+      local node = selected(state)
+      if not node or node.error or node.directory or not node.path then
+        return
+      end
+
+      local ok, err = require("file_tools.opener").open_target(node.path)
+      if not ok then
+        report(err)
+      end
+      return ok
+    end,
+  },
   parent = {
     keys = { "h" },
     desc = "Collapse directory or select parent",

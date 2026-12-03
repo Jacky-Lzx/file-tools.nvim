@@ -354,6 +354,37 @@ h.test("opening from the only tree creates only the requested editor", function(
   end
 end)
 
+h.test("go passes the selected file's literal path to the system opener", function()
+  local files = require("file_tools")
+  local opened = {}
+  files.setup({
+    opener = function(target)
+      opened[#opened + 1] = target
+      return true
+    end,
+  })
+  local filename = h.write(h.root .. "/a file.pdf ")
+  local editor = api.nvim_get_current_buf()
+  local state = tree.open({ root = h.root })
+  local binding = vim.fn.maparg("go", "n", false, true)
+  h.eq(1, binding.buffer)
+
+  select(state, h.root)
+  key("go")
+  select(state, h.root .. "/src")
+  key("go")
+  h.eq({}, opened)
+
+  select(state, filename)
+  key("go")
+  h.eq({ filename }, opened)
+  h.eq(state.win, api.nvim_get_current_win())
+  h.eq(editor, api.nvim_win_get_buf(state.target_win))
+
+  tree.close()
+  files.setup()
+end)
+
 h.test("tree keymaps overlay defaults and dispatch actions with a scoped context", function()
   local files = require("file_tools")
   local handled, global, renamed = 0, 0, 0

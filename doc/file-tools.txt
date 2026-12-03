@@ -68,6 +68,7 @@ find focus the tree. Use <C-w>h to enter a tree on the left.
 TREE                                                         *file-tools-tree*
 
     <CR>, l, double-click   Open a file or toggle a directory.
+    go                      Open selected file with the system application.
     h                       Collapse directory or select parent.
     <Tab>                   Open a single floating preview; focus stays in
         Files.
@@ -113,9 +114,10 @@ Use ctx.run(action) to run a named action and get its handled result. Actions
 that open an input or preview handle the key as soon as the window opens.
 The help action shows the resolved keys and descriptions for that tree.
 
-Named actions include open, parent, open_vsplit, open_split, open_tab, preview,
-toggle_preview, close_preview, create, rename, delete, copy, cut, paste,
-copy_path, refresh, toggle_hidden, parent_root, set_root, reveal, close, and help.
+Named actions include open, open_external, parent, open_vsplit, open_split,
+open_tab, preview, toggle_preview, close_preview, create, rename, delete, copy,
+cut, paste, copy_path, refresh, toggle_hidden, parent_root, set_root, reveal,
+close, and help.
 
 The a and r keys open editable base-tools input floats. They show paths relative
 to the current tree root and use it for file completion. Absolute paths are
