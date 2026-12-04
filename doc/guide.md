@@ -48,7 +48,8 @@ paths with spaces supported; no shell quotes are needed.
 | `s`, `S`, `t` | Vertical split, horizontal split, tab |
 | `a`, `r`, `d` | Create, move/rename, confirmed permanent delete |
 | `y`, `x`, `p` | Copy, cut, paste |
-| `Y` | Copy absolute path to unnamed and clipboard registers |
+| `gy` | Copy path relative to the tree root to unnamed and clipboard registers |
+| `gY` | Copy absolute path to unnamed and clipboard registers |
 | `.`, `R` | Toggle dotfiles, refresh |
 | `-`, `C` | Use parent or selected directory as root |
 | `f` | Reveal editor file |

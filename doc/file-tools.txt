@@ -77,7 +77,8 @@ TREE                                                         *file-tools-tree*
     s / S / t               Vertical split / horizontal split / tab.
     a / r / d               Create / move or rename / delete permanently.
     y / x / p               Copy / cut / paste (never overwrite).
-    Y                       Copy absolute path to unnamed and + registers.
+    gy                      Copy path relative to the tree root.
+    gY                      Copy absolute path.
     .                       Toggle dotfiles.
     R                       Refresh.
     -                       Use parent directory as tree root.
@@ -86,6 +87,9 @@ TREE                                                         *file-tools-tree*
     q                       Close tree.
     ?                       Show keys.
     /                       Native Neovim filename search.
+
+Both gy and gY write to the unnamed and + registers. On the root row, gy
+copies ".".
 
 Tree keymaps                                           *file-tools-tree-keymap*
 
@@ -116,8 +120,8 @@ The help action shows the resolved keys and descriptions for that tree.
 
 Named actions include open, open_external, parent, open_vsplit, open_split,
 open_tab, preview, toggle_preview, close_preview, create, rename, delete, copy,
-cut, paste, copy_path, refresh, toggle_hidden, parent_root, set_root, reveal,
-close, and help.
+cut, paste, copy_path, copy_relative_path, refresh, toggle_hidden, parent_root,
+set_root, reveal, close, and help.
 
 The a and r keys open editable base-tools input floats. They show paths relative
 to the current tree root and use it for file completion. Absolute paths are

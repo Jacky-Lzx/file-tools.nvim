@@ -540,6 +540,25 @@ local function parent_node(state)
   return true
 end
 
+local function copy_selected_path(state, relative)
+  local node = selected(state)
+  if not node or not node.path then
+    return false
+  end
+
+  local value = node.path
+  if relative then
+    value = path.relative(state.root, value)
+    if not value then
+      return false
+    end
+  end
+
+  vim.fn.setreg('"', value)
+  vim.fn.setreg("+", value)
+  return true
+end
+
 local actions = {
   close = {
     keys = { "q" },
@@ -738,15 +757,17 @@ local actions = {
     end,
   },
   copy_path = {
-    keys = { "Y" },
-    desc = "Copy selected path to clipboard",
+    keys = { "gY" },
+    desc = "Copy absolute path to clipboard",
     run = function(state)
-      local node = selected(state)
-      if node and node.path then
-        vim.fn.setreg('"', node.path)
-        vim.fn.setreg("+", node.path)
-        return true
-      end
+      return copy_selected_path(state, false)
+    end,
+  },
+  copy_relative_path = {
+    keys = { "gy" },
+    desc = "Copy path relative to the tree root",
+    run = function(state)
+      return copy_selected_path(state, true)
     end,
   },
   help = {
