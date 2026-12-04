@@ -556,6 +556,7 @@ local function copy_selected_path(state, relative)
 
   vim.fn.setreg('"', value)
   vim.fn.setreg("+", value)
+  context:notify("Copied " .. label(value), vim.log.levels.INFO)
   return true
 end
 
