@@ -39,6 +39,13 @@ local function open(name)
   return state
 end
 
+local function check_title(state, filename)
+  local config = api.nvim_win_get_config(state.preview.win)
+  local left = math.floor((config.width - vim.fn.strdisplaywidth(filename)) / 2)
+  h.eq(filename, config.title[2][1])
+  h.eq(left, vim.fn.strdisplaywidth(config.title[1][1]))
+end
+
 h.test("P toggles a read-only float while preserving Files and editor", function()
   local origin, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
   local listed = vim.fn.getbufinfo({ buflisted = 1 })
@@ -54,6 +61,7 @@ h.test("P toggles a read-only float while preserving Files and editor", function
   h.eq(false, vim.bo[float.buf].modifiable)
   h.eq(false, vim.bo[float.buf].modified)
   h.eq(false, api.nvim_win_get_config(float.win).focusable)
+  check_title(state, "a.txt")
   key("P")
   h.eq(nil, state.preview)
   assert(not api.nvim_win_is_valid(float.win) and not api.nvim_buf_is_valid(float.buf))
@@ -186,6 +194,7 @@ h.test("navigation, refresh, binary and bounded text previews", function()
   wait_for(function()
     return lines(state)[1] == "second preview"
   end)
+  check_title(state, "b.txt")
   h.write(h.root .. "/b.txt", { "changed on disk" })
   tree.refresh(state)
   wait_for(function()

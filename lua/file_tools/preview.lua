@@ -1,6 +1,8 @@
 local api, uv = vim.api, vim.uv
 local context = require("file_tools.context")
 local float = require("base_tools.float")
+local file = require("base_tools.file")
+local label = require("base_tools.label")
 local M = {}
 local media = {
   png = true,
@@ -47,10 +49,15 @@ local function layout(state)
     height = height,
     row = math.max(0, math.floor((lines - height - 2) / 2)),
     col = math.max(0, start + math.floor((available - width - 2) / 2)),
-    title = " " .. vim.fn.strtrans(vim.fs.basename(state.preview and state.preview.path or "Preview")) .. " ",
-    title_pos = "center",
     zindex = 50,
   }
+end
+
+local function cancel_read(preview)
+  if preview.cancel_read then
+    preview.cancel_read()
+    preview.cancel_read = nil
+  end
 end
 
 local function hide(state)
@@ -60,6 +67,7 @@ local function hide(state)
   end
 
   state.preview = nil
+  cancel_read(preview)
 
   api.nvim_del_augroup_by_id(preview.group)
   if preview.view then
@@ -88,6 +96,7 @@ local function render(state, preview, node, force)
     return
   end
 
+  cancel_read(preview)
   preview.path, preview.revision = node.path, revision
   preview.generation = preview.generation + 1
 
@@ -150,9 +159,7 @@ local function render(state, preview, node, force)
     end)
   end
 
-  preview.float:update({
-    title = " " .. vim.fn.strtrans(vim.fs.basename(node.path or "Preview")) .. " ",
-  })
+  preview.float:set_border_labels({ top = { center = label.filename(node.path or "Preview") } })
 
   if node.error or not node.path then
     write({ "No preview available" })
@@ -212,54 +219,31 @@ local function render(state, preview, node, force)
       return
     end
 
-    -- Bounded asynchronous reads keep large files and slow filesystems off the UI.
-    uv.fs_open(node.path, uv.constants.O_RDONLY + uv.constants.O_NONBLOCK, 438, function(open_err, fd)
-      if not fd then
-        vim.schedule(function()
-          write({ "Cannot preview: " .. tostring(open_err) })
-        end)
-
+    preview.cancel_read = file.read_prefix(node.path, 256 * 1024, function(err, data, truncated)
+      if not current() then
         return
       end
+      preview.cancel_read = nil
+      if not data then
+        write({ "Cannot preview: " .. tostring(err) })
+      elseif data:find("\0", 1, true) then
+        write({ "Binary file — no text preview" })
+      else
+        local lines = {}
+        for line in (data .. "\n"):gmatch("(.-)\n") do
+          if #lines >= 500 then
+            break
+          end
 
-      uv.fs_fstat(fd, function(stat_err, stat)
-        if not stat or stat.type ~= "file" then
-          uv.fs_close(fd)
-          vim.schedule(function()
-            write({ "Cannot preview: " .. tostring(stat_err or "not a regular file") })
-          end)
-
-          return
+          lines[#lines + 1] = line:gsub("\r$", ""):sub(1, 2000)
         end
 
-        uv.fs_read(fd, math.min(stat.size, 256 * 1024), 0, function(read_err, data)
-          uv.fs_close(fd)
-          vim.schedule(function()
-            if not current() then
-              return
-            elseif not data then
-              write({ "Cannot preview: " .. tostring(read_err) })
-            elseif data:find("\0", 1, true) then
-              write({ "Binary file — no text preview" })
-            else
-              local lines = {}
-              for line in (data .. "\n"):gmatch("(.-)\n") do
-                if #lines >= 500 then
-                  break
-                end
+        if truncated or #lines >= 500 then
+          lines[#lines + 1] = "… preview truncated"
+        end
 
-                lines[#lines + 1] = line:gsub("\r$", ""):sub(1, 2000)
-              end
-
-              if stat.size > #data or #lines >= 500 then
-                lines[#lines + 1] = "… preview truncated"
-              end
-
-              write(lines, node.path)
-            end
-          end)
-        end)
-      end)
+        write(lines, node.path)
+      end
     end)
   end, 35)
 end
