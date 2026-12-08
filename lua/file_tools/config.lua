@@ -30,6 +30,8 @@ local schema = require("base_tools.config").new({
       follow = { default = true, validate = boolean },
       max_entries = { default = 5000, validate = validators.range(2) },
       icons = { default = true, validate = boolean },
+      git = { default = false, validate = boolean },
+      git_badges = { default = false, validate = boolean },
       keymap = {
         validate = validators.optional(function(value)
           return require("file_tools.tree").validate_keymap(value)

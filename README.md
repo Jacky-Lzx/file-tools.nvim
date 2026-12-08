@@ -5,6 +5,7 @@ File operations, a tab-local tree and reusable path workflows.
 ## Features
 
 - Browse a tree with configurable local mappings and keep the working directory.
+- Show Git status in the tree with optional [git-tools.nvim](https://github.com/Jacky-Lzx/git-tools.nvim) and `tree.git = true`.
 - Create, rename, move and delete files with LSP file-operation integration.
 - Open paths, preview files and reconcile external filesystem changes.
 

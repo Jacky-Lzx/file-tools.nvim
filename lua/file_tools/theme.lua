@@ -29,6 +29,10 @@ local function fallback()
     WinSeparator = "WinSeparator",
     Error = "DiagnosticError",
     Warn = "DiagnosticWarn",
+    GitUntracked = "DiagnosticInfo",
+    GitStaged = "Added",
+    GitModified = "Changed",
+    GitConflict = "DiagnosticError",
   }) do
     M.define("FileTools" .. name, { link = link })
   end
@@ -45,6 +49,10 @@ local function apply(c)
     WinSeparator = { fg = c.ui.border, bg = c.ui.sidebar_bg },
     Error = { fg = c.diagnostic.error },
     Warn = { fg = c.diagnostic.warn },
+    GitUntracked = { fg = c.diagnostic.info },
+    GitStaged = { fg = c.git.add },
+    GitModified = { fg = c.git.change },
+    GitConflict = { fg = c.diagnostic.error },
   }
   for name, value in pairs(groups) do
     M.define("FileTools" .. name, value)

@@ -453,4 +453,101 @@ h.test("tree keymaps overlay defaults and dispatch actions with a scoped context
   rename_input.open = nil
 end)
 
+h.test("optional Git status decorates filenames and aggregates hidden descendants", function()
+  local files = require("file_tools")
+  local module = "git_tools.worktree_status"
+  local preload, loaded = package.preload[module], package.loaded[module]
+  local requests = {}
+  package.loaded[module] = nil
+  package.preload[module] = function()
+    return {
+      read = function(root, callback)
+        requests[#requests + 1] = { root = root, respond = callback }
+      end,
+    }
+  end
+  local name = h.write(h.root .. "/中.txt")
+  local dir = h.root .. "/src"
+  local function wait_for_request(index, root)
+    assert(vim.wait(1500, function()
+      return requests[index] ~= nil
+    end))
+    h.eq(root, requests[index].root)
+    return requests[index].respond
+  end
+
+  tree.open({ root = h.root })
+  h.eq(nil, package.loaded[module])
+  tree.close()
+
+  files.setup({ tree = { git = true, git_badges = true } })
+  local state = tree.open({ root = h.root })
+  local respond = wait_for_request(1, h.root)
+  select(state, name)
+  local cursor = api.nvim_win_get_cursor(state.win)
+  local namespace = api.nvim_get_namespaces()["file_tools.tree"]
+  local function decorations(path)
+    for row, node in ipairs(state.nodes) do
+      if node.path == path then
+        return api.nvim_buf_get_extmarks(state.buf, namespace, { row - 1, 0 }, { row - 1, -1 }, { details = true })
+      end
+    end
+    error("missing node " .. path)
+  end
+  local function highlight(path, group)
+    for _, extmark in ipairs(decorations(path)) do
+      if extmark[4].hl_group == group then
+        return extmark[3], extmark[4].end_col
+      end
+    end
+  end
+
+  local snapshot = {
+    root = h.root,
+    by_path = {
+      [name] = { staged = "M", unstaged = "M" },
+      [dir .. "/child.lua"] = { conflict = "UU" },
+      [dir .. "/deleted.txt"] = { staged = "D" },
+    },
+  }
+  respond(nil, snapshot)
+  h.eq(cursor, api.nvim_win_get_cursor(state.win))
+  local node = state.nodes[cursor[1]]
+  local first, last = highlight(name, "FileToolsGitModified")
+  h.eq({ node.name_col, node.name_col + #"中.txt" }, { first, last })
+  local marks = decorations(name)
+  assert(vim.iter(marks):any(function(mark)
+    local detail = mark[4]
+    return detail.virt_text_pos == "inline" and detail.virt_text[1][1] == " MM"
+  end))
+  h.eq(nil, state.expanded[dir])
+  assert(highlight(dir, "FileToolsGitConflict"))
+
+  api.nvim_exec_autocmds("User", { pattern = "GitToolsWorktreeChanged", data = { root = h.root } })
+  respond = wait_for_request(2, h.root)
+  tree.open({ root = dir })
+  respond(nil, { root = h.root, by_path = { [dir .. "/child.lua"] = { conflict = "UU" } } })
+  h.eq(nil, highlight(dir .. "/child.lua", "FileToolsGitConflict"))
+  respond = wait_for_request(3, dir)
+  respond(nil, { root = h.root, by_path = { [dir .. "/deleted.txt"] = { staged = "D" } } })
+  assert(highlight(dir, "FileToolsGitStaged"))
+  h.eq(nil, highlight(dir .. "/child.lua", "FileToolsGitStaged"))
+
+  tree.close()
+  package.loaded[module] = nil
+  package.preload[module] = function()
+    error("optional Git provider unavailable")
+  end
+  state = tree.open({ root = h.root })
+  assert(vim.wait(1500, function()
+    return not state.git.pending
+  end))
+  h.eq(nil, state.git.marks)
+  assert(highlight(name, "FileToolsFile"))
+
+  tree.close()
+  files.setup()
+  package.preload[module], package.loaded[module] = preload, loaded
+end)
+
 h.finish()

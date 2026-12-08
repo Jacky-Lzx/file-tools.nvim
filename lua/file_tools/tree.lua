@@ -19,6 +19,7 @@ local check_keymap = require("base_tools.context").checker(context, "tree.keymap
 ---@field link? boolean Whether the entry is a symbolic link.
 ---@field error? boolean Whether the row displays a scan error or entry limit warning.
 ---@field name_col? integer Zero-based byte column where the entry name begins.
+---@field name_end? integer Exclusive byte column where the entry name ends.
 
 ---@class file_tools.TreeLine
 ---@field text string Unclipped display text.
@@ -48,6 +49,7 @@ local check_keymap = require("base_tools.context").checker(context, "tree.keymap
 ---@field show_hidden boolean Whether to display dotfiles.
 ---@field watchers table<string, uv.uv_fs_event_t> Filesystem watchers keyed by directory path.
 ---@field pending? boolean Whether a deferred refresh is queued.
+---@field git? table Git status and pending refresh for the current tree root.
 ---@field clipboard? { path: string, cut: boolean } Source path and copy or cut mode for paste.
 ---@field preview? table Active preview state managed by file_tools.preview.
 ---@field preview_follow? boolean Resume the preview when moving from a directory to a file.
@@ -82,16 +84,23 @@ local function text_width(state)
 end
 
 local function render(state, width, row, col)
+  local config = options()
+  local git = config.git and state.git
+  local marks = git and git.root == state.root and git.marks or {}
+  local badges = config.git_badges and (not width or width >= 4)
   local lines, retained = {}, {}
   for index, line in ipairs(state.lines) do
     local text, last = line.text, #line.text
+    local node = state.nodes[index]
+    local mark = not node.error and marks[node.path]
     if width then
       if index == 1 then
         text = clip(text, width, { side = "start" })
         last = #text
-      elseif state.nodes[index].name then
+      elseif node.name then
         local _
-        text, _, last = clip(text, width)
+        local available = badges and mark and mark.badge and width - 3 or width
+        text, _, last = clip(text, available)
       end
     end
     lines[index], retained[index] = text, last
@@ -117,10 +126,75 @@ local function render(state, width, row, col)
         priority = 110,
       })
     end
+
+    local node = state.nodes[index]
+    local mark = not node.error and marks[node.path]
+    if mark then
+      local first = node.name_col or 0
+      local last = node.name_end and math.min(node.name_end, retained[index]) or #lines[index]
+      if first < last then
+        api.nvim_buf_set_extmark(state.buf, ns, index - 1, first, {
+          end_col = last,
+          hl_group = mark.group,
+          priority = 105,
+        })
+      end
+      if badges and node.name and mark.badge then
+        api.nvim_buf_set_extmark(state.buf, ns, index - 1, #lines[index], {
+          virt_text = { { " " .. mark.badge, mark.group } },
+          virt_text_pos = "inline",
+        })
+      end
+    end
   end
 
   api.nvim_win_set_cursor(state.win, { row, math.min(col, retained[row]) })
   state.render_width = width
+end
+
+local function queue_git(state)
+  if not options().git or not valid(state) then
+    return
+  end
+
+  local git = state.git
+  if not git or git.root ~= state.root then
+    git = { root = state.root }
+    state.git = git
+  end
+  git.dirty = true
+  if git.pending then
+    return
+  end
+  git.pending = true
+
+  local function current()
+    return valid(state) and state.git == git and state.root == git.root and options().git
+  end
+
+  vim.defer_fn(function()
+    git.dirty = false
+    if not current() then
+      git.pending = false
+      return
+    end
+    require("file_tools.tree_git").read(git.root, function(repo, marks)
+      git.pending = false
+      if not current() then
+        return
+      end
+      if git.dirty then
+        queue_git(state)
+        return
+      end
+      local redraw = not vim.deep_equal(git.marks, marks)
+      git.repo, git.marks = repo, marks
+      if redraw then
+        local cursor = api.nvim_win_get_cursor(state.win)
+        render(state, text_width(state), cursor[1], cursor[2])
+      end
+    end)
+  end, 60)
 end
 
 local function update_width()
@@ -191,6 +265,7 @@ local function watch(state, directories)
           {},
           vim.schedule_wrap(function()
             queue_refresh(state)
+            queue_git(state)
           end)
         )
 
@@ -214,6 +289,13 @@ function M.refresh(state, focus_path)
   focus_path = focus_path or (old and old.path)
   local lines, nodes, directories = {}, {}, {}
   local config = options()
+  if config.git then
+    if not state.git or state.git.root ~= state.root then
+      queue_git(state)
+    end
+  else
+    state.git = nil
+  end
   local limit, truncated = config.max_entries, false
   local indent = string.rep(" ", config.indent)
   local icons_enabled = config.icons
@@ -307,10 +389,12 @@ function M.refresh(state, focus_path)
       end
 
       child.name_col = #prefix + (icon and #icon + 1 or 0)
+      local name = label(child.name)
+      child.name_end = child.name_col + #name
 
       append(
         child,
-        prefix .. (icon and icon .. " " or "") .. label(child.name) .. (child.link and " →" or ""),
+        prefix .. (icon and icon .. " " or "") .. name .. (child.link and " →" or ""),
         child.directory and "FileToolsDirectory" or child.link and "FileToolsSymlink" or "FileToolsFile",
         icon and { first = #prefix, last = #prefix + #icon, group = icon_group }
       )
@@ -667,6 +751,7 @@ local actions = {
     desc = "Refresh file tree",
     run = function(state)
       M.refresh(state)
+      queue_git(state)
       return true
     end,
   },
@@ -1046,6 +1131,9 @@ function M.setup()
     group = group,
     callback = function(ev)
       local state = states[api.nvim_get_current_tabpage()]
+      if state and state.buf == ev.buf then
+        queue_git(state)
+      end
       if valid(state) and vim.bo[ev.buf].buftype == "" then
         state.target_win = api.nvim_get_current_win()
         if options().follow then
@@ -1069,6 +1157,43 @@ function M.setup()
           state.expanded = expanded
         end
         queue_refresh(state)
+        queue_git(state)
+      end
+    end,
+  })
+
+  api.nvim_create_autocmd("BufWritePost", {
+    group = group,
+    callback = function(ev)
+      local name = api.nvim_buf_get_name(ev.buf)
+      for _, state in pairs(states) do
+        local git = state.git
+        if git and (path.contains(state.root, name) or (git.repo and path.contains(git.repo, name))) then
+          queue_git(state)
+        end
+      end
+    end,
+  })
+
+  api.nvim_create_autocmd("FocusGained", {
+    group = group,
+    callback = function()
+      for _, state in pairs(states) do
+        queue_git(state)
+      end
+    end,
+  })
+
+  api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "GitToolsWorktreeChanged",
+    callback = function(ev)
+      local root = ev.data and ev.data.root
+      for _, state in pairs(states) do
+        local git = state.git
+        if not root or not git or not git.repo or root == git.repo then
+          queue_git(state)
+        end
       end
     end,
   })

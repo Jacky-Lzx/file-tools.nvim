@@ -101,6 +101,25 @@ terminal. When available, `nvim-web-devicons` supplies filename/extension icons
 and their colors; otherwise files use a generic icon. Folder icons reflect their
 open/closed state. Set `tree.icons = false` to hide icons and skip the provider.
 
+### Git status
+
+Install `git-tools.nvim` with worktree status support and make it available on
+Neovim's runtimepath. Then enable `tree.git` in File-tools:
+
+```lua
+require("file_tools").setup({ tree = { git = true, git_badges = true } })
+```
+
+`git_badges` is optional. For example, `M.` is staged, `.M` is unstaged,
+`MM` is both, `??` is untracked, and `UU` is a conflict. Filenames and
+directory names also change color. A directory reflects its highest-priority
+change, including changes below collapsed directories and deleted files.
+Conflicts take priority, followed by unstaged, staged, and untracked changes.
+
+The tree shows disk and index status for the repository containing its root.
+Press `R` to refresh after running Git commands elsewhere. The tree works
+normally without the provider or outside a repository.
+
 ## Open with a system application
 
 ```lua

@@ -297,6 +297,10 @@ it.
     FileToolsCursorLine       ui.cursorline_bg
     FileToolsWinSeparator     ui.border / ui.bg
     FileToolsError, Warn       diagnostic.error / diagnostic.warn
+    FileToolsGitStaged         git.add
+    FileToolsGitModified       git.change
+    FileToolsGitUntracked      diagnostic.info
+    FileToolsGitConflict       diagnostic.error
 
 Window-local winhighlight maps the tree's normal background, cursor line and
 separator to these groups. Standard editor highlight groups remain unchanged.
@@ -309,11 +313,19 @@ CONFIGURATION                                             *file-tools-options*
       tree = {
         width = 40, indent = 2, side = "left", show_hidden = false,
         follow = true, max_entries = 5000, icons = true,
+        git = false, git_badges = false,
       },
     })
 <
 Set lsp = false to disable LSP integration for file operations. It is enabled
 by default. tree.side is left or right. Use :checkhealth file_tools for diagnostics.
+
+Set tree.git = true to highlight Git status when optional git-tools.nvim
+provides git_tools.worktree_status. This uses the worktree containing the
+tree root. Directory highlights include changed descendants and deleted
+files. Use tree.git_badges = true for two-character file status codes such
+as M. (staged), .M (unstaged), MM (both), ?? (untracked), and UU (conflict).
+Press R in the tree to refresh both entries and Git status.
 
 ==============================================================================
 LUA API                                         *file-tools-reference-lua-api*
