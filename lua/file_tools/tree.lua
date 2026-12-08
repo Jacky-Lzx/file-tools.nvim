@@ -87,19 +87,31 @@ local function render(state, width, row, col)
   local config = options()
   local git = config.git and state.git
   local marks = git and git.root == state.root and git.marks or {}
-  local badges = config.git_badges and (not width or width >= 4)
-  local lines, retained = {}, {}
+  local icon_badges = config.git_badges == "icons" and next(marks) and require("file_tools.tree_git").icon_badges()
+  local lines, retained, badges = {}, {}, {}
   for index, line in ipairs(state.lines) do
     local text, last = line.text, #line.text
     local node = state.nodes[index]
     local mark = not node.error and marks[node.path]
+    local chunks, cells
+    if node.name and mark then
+      if icon_badges then
+        chunks, cells = icon_badges(mark)
+      elseif config.git_badges == true and mark.badge then
+        chunks, cells = { { " " .. mark.badge, mark.group } }, 2
+      end
+    end
+    local badge = chunks and (not width or width > cells + 1)
+    if badge then
+      badges[index] = { chunks = chunks, cells = cells }
+    end
     if width then
       if index == 1 then
         text = clip(text, width, { side = "start" })
         last = #text
       elseif node.name then
         local _
-        local available = badges and mark and mark.badge and width - 3 or width
+        local available = badge and width - cells - 1 or width
         text, _, last = clip(text, available)
       end
     end
@@ -139,12 +151,22 @@ local function render(state, width, row, col)
           priority = 105,
         })
       end
-      if badges and node.name and mark.badge then
-        api.nvim_buf_set_extmark(state.buf, ns, index - 1, #lines[index], {
-          virt_text = { { " " .. mark.badge, mark.group } },
+    end
+
+    local badge = badges[index]
+    if badge then
+      local end_col = #lines[index]
+      if icon_badges and not width then
+        -- Reserve space on the final screen row so the icons cannot cover the wrapped filename.
+        api.nvim_buf_set_extmark(state.buf, ns, index - 1, end_col, {
+          virt_text = { { string.rep(" ", badge.cells + 1) } },
           virt_text_pos = "inline",
         })
       end
+      api.nvim_buf_set_extmark(state.buf, ns, index - 1, end_col, {
+        virt_text = badge.chunks,
+        virt_text_pos = icon_badges and "right_align" or "inline",
+      })
     end
   end
 

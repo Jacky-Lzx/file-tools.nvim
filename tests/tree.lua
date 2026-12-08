@@ -523,6 +523,18 @@ h.test("optional Git status decorates filenames and aggregates hidden descendant
   h.eq(nil, state.expanded[dir])
   assert(highlight(dir, "FileToolsGitConflict"))
 
+  files.setup({ tree = { git = true, git_badges = "icons" } })
+  tree.refresh(state, name)
+  local function right_badge(path)
+    for _, extmark in ipairs(decorations(path)) do
+      if extmark[4].virt_text_pos == "right_align" then
+        return extmark[4].virt_text
+      end
+    end
+  end
+  h.eq({ { "󰄬", "FileToolsGitStaged" }, { " " }, { "", "FileToolsGitModified" } }, right_badge(name))
+  h.eq({ { "", "FileToolsGitConflict" } }, right_badge(dir))
+
   api.nvim_exec_autocmds("User", { pattern = "GitToolsWorktreeChanged", data = { root = h.root } })
   respond = wait_for_request(2, h.root)
   tree.open({ root = dir })
