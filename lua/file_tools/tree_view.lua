@@ -95,7 +95,6 @@ function M.render(win, rows, opts)
   for index, node in ipairs(rows) do
     local text, group = node.text, node.group
     local icon, icon_group, icon_col
-    local mark = not node.error and opts.marks and opts.marks[node.id or node.path]
     local chunks, cells
     if node.name then
       local prefix = string.rep(" ", indent * node.depth)
@@ -111,6 +110,7 @@ function M.render(win, rows, opts)
       node.name_col = icon_col + (icon and #icon + 1 or 0)
       node.name_end = node.name_col + #name
       text = prefix .. (icon and icon .. " " or "") .. name .. (node.link and " →" or "")
+      local mark = not node.error and opts.marks and opts.marks[node.id or node.path]
       if mark then
         chunks, cells = badges(mark, mode, shared, status_icons)
         if width and chunks and width <= cells + 1 then
@@ -136,7 +136,6 @@ function M.render(win, rows, opts)
       icon = icon,
       icon_col = icon_col,
       icon_group = icon_group,
-      status_group = mark and status_styles[mark.kind][1],
       chunks = chunks,
       cells = cells,
     }
@@ -148,7 +147,7 @@ function M.render(win, rows, opts)
   vim.bo[buf].modifiable = modifiable
   api.nvim_buf_clear_namespace(buf, ns, 0, -1)
   for index, detail in ipairs(decorations) do
-    local node, row = rows[index], index - 1
+    local row = index - 1
     local end_col = #lines[index]
     if detail.group then
       api.nvim_buf_set_extmark(buf, ns, row, 0, { end_col = end_col, hl_group = detail.group, priority = 100 })
@@ -159,19 +158,6 @@ function M.render(win, rows, opts)
         hl_group = detail.icon_group,
         priority = 110,
       })
-    end
-    if detail.status_group then
-      local first = node.name_col or 0
-      local last = node.name_end and math.min(node.name_end, detail.retained) or end_col
-      if first < last then
-        api.nvim_buf_set_extmark(
-          buf,
-          ns,
-          row,
-          first,
-          { end_col = last, hl_group = detail.status_group, priority = 105 }
-        )
-      end
     end
     if detail.chunks then
       if mode == "icons" and not width then

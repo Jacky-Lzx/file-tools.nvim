@@ -322,12 +322,14 @@ CONFIGURATION                                             *file-tools-options*
 Set lsp = false to disable LSP integration for file operations. It is enabled
 by default. tree.side is left or right. Use :checkhealth file_tools for diagnostics.
 
-Set tree.git = true to highlight Git status when optional git-tools.nvim
-provides git_tools.worktree_status. This uses the worktree containing the
-tree root. Directory highlights include changed descendants and deleted
-files. Use tree.git_badges = "icons" for right-aligned status icons, or
+Set tree.git = true to read Git status when optional git-tools.nvim provides
+git_tools.worktree_status. This uses the worktree containing the tree root.
+Directory badges include changed descendants and deleted files.
+Use tree.git_badges = "icons" for right-aligned status icons, or
 tree.git_badges = true for two-character codes such as M. (staged),
 .M (unstaged), MM (both), ?? (untracked), and UU (conflict) after filenames.
+Git colors apply to badges only. The default tree.git_badges = false hides
+the badges.
 Press R in the tree to refresh both entries and Git status.
 
 ==============================================================================

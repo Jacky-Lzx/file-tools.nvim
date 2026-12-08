@@ -453,7 +453,7 @@ h.test("tree keymaps overlay defaults and dispatch actions with a scoped context
   rename_input.open = nil
 end)
 
-h.test("optional Git status decorates filenames and aggregates hidden descendants", function()
+h.test("optional Git status shows badges and aggregates hidden descendants", function()
   local files = require("file_tools")
   local module = "git_tools.worktree_status"
   local preload, loaded = package.preload[module], package.loaded[module]
@@ -497,7 +497,7 @@ h.test("optional Git status decorates filenames and aggregates hidden descendant
   local function highlight(path, group)
     for _, extmark in ipairs(decorations(path)) do
       if extmark[4].hl_group == group then
-        return extmark[3], extmark[4].end_col
+        return true
       end
     end
   end
@@ -512,16 +512,14 @@ h.test("optional Git status decorates filenames and aggregates hidden descendant
   }
   respond(nil, snapshot)
   h.eq(cursor, api.nvim_win_get_cursor(state.win))
-  local node = state.nodes[cursor[1]]
-  local first, last = highlight(name, "FileToolsGitModified")
-  h.eq({ node.name_col, node.name_col + #"中.txt" }, { first, last })
+  assert(highlight(name, "FileToolsFile"))
+  h.eq(nil, highlight(name, "FileToolsGitModified"))
   local marks = decorations(name)
   assert(vim.iter(marks):any(function(mark)
     local detail = mark[4]
-    return detail.virt_text_pos == "inline" and detail.virt_text[1][1] == " MM"
+    return detail.virt_text_pos == "inline" and vim.deep_equal(detail.virt_text, { { " MM", "FileToolsGitModified" } })
   end))
   h.eq(nil, state.expanded[dir])
-  assert(highlight(dir, "FileToolsGitConflict"))
 
   files.setup({ tree = { git = true, git_badges = "icons" } })
   tree.refresh(state, name)
@@ -534,16 +532,19 @@ h.test("optional Git status decorates filenames and aggregates hidden descendant
   end
   h.eq({ { "󰄬", "FileToolsGitStaged" }, { " " }, { "", "FileToolsGitModified" } }, right_badge(name))
   h.eq({ { "", "FileToolsGitConflict" } }, right_badge(dir))
+  h.eq(nil, highlight(name, "FileToolsGitModified"))
+  assert(highlight(dir, "FileToolsDirectory"))
+  h.eq(nil, highlight(dir, "FileToolsGitConflict"))
 
   api.nvim_exec_autocmds("User", { pattern = "GitToolsWorktreeChanged", data = { root = h.root } })
   respond = wait_for_request(2, h.root)
   tree.open({ root = dir })
   respond(nil, { root = h.root, by_path = { [dir .. "/child.lua"] = { conflict = "UU" } } })
-  h.eq(nil, highlight(dir .. "/child.lua", "FileToolsGitConflict"))
+  h.eq(nil, right_badge(dir .. "/child.lua"))
   respond = wait_for_request(3, dir)
   respond(nil, { root = h.root, by_path = { [dir .. "/deleted.txt"] = { staged = "D" } } })
-  assert(highlight(dir, "FileToolsGitStaged"))
-  h.eq(nil, highlight(dir .. "/child.lua", "FileToolsGitStaged"))
+  h.eq("staged", state.git.marks[dir].kind)
+  h.eq(nil, right_badge(dir .. "/child.lua"))
 
   tree.close()
   package.loaded[module] = nil

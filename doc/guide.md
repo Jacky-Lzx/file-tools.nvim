@@ -118,7 +118,8 @@ untracked changes. The icons follow the shared theme icon settings when availabl
 
 Use `git_badges = true` for text after the filename. For example, `M.` is
 staged, `.M` is unstaged, `MM` is both, `??` is untracked, and `UU` is a
-conflict. With `git_badges = false`, status appears as color alone.
+conflict. Git colors apply to badges only. Set `git_badges = false` to hide
+the badges.
 
 The tree shows disk and index status for the repository containing its root.
 Press `R` to refresh after running Git commands elsewhere. The tree works
