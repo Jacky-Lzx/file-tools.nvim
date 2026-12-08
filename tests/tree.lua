@@ -562,4 +562,35 @@ h.test("optional Git status decorates filenames and aggregates hidden descendant
   package.preload[module], package.loaded[module] = preload, loaded
 end)
 
+h.test("tree renderer accepts distinct rows for the same path in a caller-owned window", function()
+  local renderer = require("file_tools.tree_view")
+  local direct = api.nvim_create_buf(false, true)
+  local win = api.nvim_open_win(direct, false, { relative = "editor", row = 0, col = 0, width = 18, height = 2 })
+  local name = "中" .. string.rep("長", 12) .. ".txt"
+  local rows = {
+    { id = 1, name = name, path = h.root .. "/" .. name, depth = 0 },
+    { id = 2, name = name, path = h.root .. "/" .. name, depth = 0 },
+  }
+  vim.bo[direct].modifiable = false
+  vim.wo[win].wrap = false
+  renderer.render(win, rows, {
+    git_badges = "icons",
+    marks = { [1] = { kind = "added" }, [2] = { kind = "deleted" } },
+    cursor = { 2 },
+  })
+  h.eq({ 2, rows[2].name_col }, api.nvim_win_get_cursor(win))
+  h.eq(false, vim.bo[direct].modifiable)
+  assert(not api.nvim_buf_get_lines(direct, 0, 1, false)[1]:find(".txt", 1, true))
+  local namespace = api.nvim_get_namespaces()["file_tools.tree"]
+  local groups = {}
+  for _, mark in ipairs(api.nvim_buf_get_extmarks(direct, namespace, 0, -1, { details = true })) do
+    if mark[4].virt_text_pos == "right_align" then
+      groups[mark[2] + 1] = mark[4].virt_text[1][2]
+    end
+  end
+  h.eq({ "FileToolsGitAdded", "FileToolsGitDeleted" }, groups)
+  api.nvim_win_close(win, true)
+  api.nvim_buf_delete(direct, { force = true })
+end)
+
 h.finish()

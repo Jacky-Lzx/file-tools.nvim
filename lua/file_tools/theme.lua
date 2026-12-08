@@ -31,6 +31,8 @@ local function fallback()
     Warn = "DiagnosticWarn",
     GitUntracked = "DiagnosticInfo",
     GitStaged = "Added",
+    GitAdded = "Added",
+    GitDeleted = "Removed",
     GitModified = "Changed",
     GitConflict = "DiagnosticError",
   }) do
@@ -51,6 +53,8 @@ local function apply(c)
     Warn = { fg = c.diagnostic.warn },
     GitUntracked = { fg = c.diagnostic.info },
     GitStaged = { fg = c.git.add },
+    GitAdded = { fg = c.git.add },
+    GitDeleted = { fg = c.git.delete },
     GitModified = { fg = c.git.change },
     GitConflict = { fg = c.diagnostic.error },
   }

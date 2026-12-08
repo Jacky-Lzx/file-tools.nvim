@@ -1,12 +1,7 @@
 local M = {}
 
 local UNTRACKED, STAGED, MODIFIED, CONFLICT = 1, 2, 3, 4
-local styles = {
-  [UNTRACKED] = { group = "FileToolsGitUntracked", category = "git", name = "untracked", fallback = "" },
-  [STAGED] = { group = "FileToolsGitStaged", category = "ui", name = "check", fallback = "󰄬" },
-  [MODIFIED] = { group = "FileToolsGitModified", category = "git", name = "modified", fallback = "" },
-  [CONFLICT] = { group = "FileToolsGitConflict", category = "git", name = "conflict", fallback = "" },
-}
+local kinds = { "untracked", "staged", "modified", "conflict" }
 
 local function project(root, snapshot)
   local real_root = vim.uv.fs_realpath(root) or root
@@ -26,7 +21,7 @@ local function project(root, snapshot)
     local entry = marks[name] or {}
     if not entry.level or entry.level < level then
       entry.level = level
-      entry.group = styles[level].group
+      entry.kind = kinds[level]
     end
     entry.badge = badge or entry.badge
     entry.icons = icons or entry.icons
@@ -52,9 +47,9 @@ local function project(root, snapshot)
       local badge = status.conflict or (staged or missing) .. (unstaged or missing)
       local icons
       if level == MODIFIED and staged then
-        icons = { STAGED, MODIFIED }
+        icons = { "staged", "modified" }
       elseif level == STAGED and status.untracked then
-        icons = { STAGED, UNTRACKED }
+        icons = { "staged", "untracked" }
       end
       mark(path, level, badge, icons)
       mark_parents(path, level)
@@ -65,34 +60,6 @@ local function project(root, snapshot)
     end
   end
   return next(marks) and marks or nil
-end
-
-function M.icon_badges()
-  local shared = package.loaded["theme_tools.icons"]
-  local get = type(shared) == "table" and type(shared.get) == "function" and shared.get
-  local icons = {}
-  for level, style in ipairs(styles) do
-    local glyph = get and get(style.category, style.name) or style.fallback
-    icons[level] = { glyph = glyph, group = style.group, width = vim.fn.strdisplaywidth(glyph) }
-  end
-
-  return function(mark)
-    local chunks, width = {}, 0
-    for _, level in ipairs(mark.icons or { mark.level }) do
-      local icon = icons[level]
-      if icon.width > 0 then
-        if width > 0 then
-          chunks[#chunks + 1] = { " " }
-          width = width + 1
-        end
-        chunks[#chunks + 1] = { icon.glyph, icon.group }
-        width = width + icon.width
-      end
-    end
-    if width > 0 then
-      return chunks, width
-    end
-  end
 end
 
 function M.read(root, callback)

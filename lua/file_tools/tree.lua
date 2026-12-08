@@ -5,7 +5,7 @@ local preview = require("file_tools.preview")
 local inputs = require("base_tools.input")
 local keymaps = require("base_tools.keymap")
 local split = require("base_tools.split")
-local clip = require("base_tools.text").clip
+local tree_view = require("file_tools.tree_view")
 local M = {}
 local rename_input = inputs.new({ escape_to_normal = true })
 local check_keymap = require("base_tools.context").checker(context, "tree.keymap")
@@ -16,15 +16,11 @@ local check_keymap = require("base_tools.context").checker(context, "tree.keymap
 ---@field name? string Basename of a directory entry.
 ---@field depth? integer Indentation level. The root row uses -1.
 ---@field directory? boolean Whether the row represents a directory.
+---@field expanded? boolean Whether the directory is expanded.
 ---@field link? boolean Whether the entry is a symbolic link.
 ---@field error? boolean Whether the row displays a scan error or entry limit warning.
 ---@field name_col? integer Zero-based byte column where the entry name begins.
 ---@field name_end? integer Exclusive byte column where the entry name ends.
-
----@class file_tools.TreeLine
----@field text string Unclipped display text.
----@field group string
----@field icon? { first: integer, last: integer, group: string }
 
 ---@class file_tools.TreeKeymapContext
 ---@field root string
@@ -44,7 +40,6 @@ local check_keymap = require("base_tools.context").checker(context, "tree.keymap
 ---@field root string Absolute path of the displayed root directory.
 ---@field expanded table<string, boolean> Directory paths mapped to their expansion state.
 ---@field nodes file_tools.TreeNode[] Rendered rows indexed by one-based buffer line number.
----@field lines file_tools.TreeLine[] Display text and highlights indexed by buffer line number.
 ---@field render_width? integer Width used for truncation. Nil when wrap is enabled.
 ---@field show_hidden boolean Whether to display dotfiles.
 ---@field watchers table<string, uv.uv_fs_event_t> Filesystem watchers keyed by directory path.
@@ -57,7 +52,6 @@ local check_keymap = require("base_tools.context").checker(context, "tree.keymap
 --- Open trees keyed by tabpage handle. The split's close callback removes its entry.
 ---@type table<integer, file_tools.TreeState>
 local states = {}
-local ns = api.nvim_create_namespace("file_tools.tree")
 
 local function options()
   return require("file_tools.config").options.tree
@@ -75,103 +69,13 @@ local function label(text)
   return vim.fn.strtrans(text)
 end
 
-local function text_width(state)
-  if vim.wo[state.win].wrap then
-    return nil
-  end
-  local win = vim.fn.getwininfo(state.win)[1]
-  return win.width - win.textoff
-end
-
-local function render(state, width, row, col)
+local function render(state, cursor)
   local config = options()
   local git = config.git and state.git
-  local marks = git and git.root == state.root and git.marks or {}
-  local icon_badges = config.git_badges == "icons" and next(marks) and require("file_tools.tree_git").icon_badges()
-  local lines, retained, badges = {}, {}, {}
-  for index, line in ipairs(state.lines) do
-    local text, last = line.text, #line.text
-    local node = state.nodes[index]
-    local mark = not node.error and marks[node.path]
-    local chunks, cells
-    if node.name and mark then
-      if icon_badges then
-        chunks, cells = icon_badges(mark)
-      elseif config.git_badges == true and mark.badge then
-        chunks, cells = { { " " .. mark.badge, mark.group } }, 2
-      end
-    end
-    local badge = chunks and (not width or width > cells + 1)
-    if badge then
-      badges[index] = { chunks = chunks, cells = cells }
-    end
-    if width then
-      if index == 1 then
-        text = clip(text, width, { side = "start" })
-        last = #text
-      elseif node.name then
-        local _
-        local available = badge and width - cells - 1 or width
-        text, _, last = clip(text, available)
-      end
-    end
-    lines[index], retained[index] = text, last
-  end
-
-  vim.bo[state.buf].modifiable = true
-  api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
-  vim.bo[state.buf].modifiable = false
-  api.nvim_buf_clear_namespace(state.buf, ns, 0, -1)
-
-  for index, line in ipairs(state.lines) do
-    api.nvim_buf_set_extmark(state.buf, ns, index - 1, 0, {
-      end_col = #lines[index],
-      hl_group = line.group,
-      priority = 100,
-    })
-
-    local icon = line.icon
-    if icon and icon.first < retained[index] then
-      api.nvim_buf_set_extmark(state.buf, ns, index - 1, icon.first, {
-        end_col = math.min(icon.last, retained[index]),
-        hl_group = icon.group,
-        priority = 110,
-      })
-    end
-
-    local node = state.nodes[index]
-    local mark = not node.error and marks[node.path]
-    if mark then
-      local first = node.name_col or 0
-      local last = node.name_end and math.min(node.name_end, retained[index]) or #lines[index]
-      if first < last then
-        api.nvim_buf_set_extmark(state.buf, ns, index - 1, first, {
-          end_col = last,
-          hl_group = mark.group,
-          priority = 105,
-        })
-      end
-    end
-
-    local badge = badges[index]
-    if badge then
-      local end_col = #lines[index]
-      if icon_badges and not width then
-        -- Reserve space on the final screen row so the icons cannot cover the wrapped filename.
-        api.nvim_buf_set_extmark(state.buf, ns, index - 1, end_col, {
-          virt_text = { { string.rep(" ", badge.cells + 1) } },
-          virt_text_pos = "inline",
-        })
-      end
-      api.nvim_buf_set_extmark(state.buf, ns, index - 1, end_col, {
-        virt_text = badge.chunks,
-        virt_text_pos = icon_badges and "right_align" or "inline",
-      })
-    end
-  end
-
-  api.nvim_win_set_cursor(state.win, { row, math.min(col, retained[row]) })
-  state.render_width = width
+  state.render_width = tree_view.render(state.win, state.nodes, {
+    cursor = cursor,
+    marks = git and git.root == state.root and git.marks or nil,
+  })
 end
 
 local function queue_git(state)
@@ -212,8 +116,7 @@ local function queue_git(state)
       local redraw = not vim.deep_equal(git.marks, marks)
       git.repo, git.marks = repo, marks
       if redraw then
-        local cursor = api.nvim_win_get_cursor(state.win)
-        render(state, text_width(state), cursor[1], cursor[2])
+        render(state)
       end
     end)
   end, 60)
@@ -224,10 +127,8 @@ local function update_width()
   if not valid(state) or not state.nodes[1] then
     return
   end
-  local width = text_width(state)
-  if width ~= state.render_width then
-    local cursor = api.nvim_win_get_cursor(state.win)
-    render(state, width, cursor[1], cursor[2])
+  if tree_view.width(state.win) ~= state.render_width then
+    render(state)
   end
 end
 
@@ -309,7 +210,7 @@ function M.refresh(state, focus_path)
 
   local old = selected(state)
   focus_path = focus_path or (old and old.path)
-  local lines, nodes, directories = {}, {}, {}
+  local nodes, directories = {}, {}
   local config = options()
   if config.git then
     if not state.git or state.git.root ~= state.root then
@@ -319,25 +220,14 @@ function M.refresh(state, focus_path)
     state.git = nil
   end
   local limit, truncated = config.max_entries, false
-  local indent = string.rep(" ", config.indent)
-  local icons_enabled = config.icons
-  local shared = icons_enabled and package.loaded["theme_tools.icons"]
-  shared = type(shared) == "table" and type(shared.get) == "function" and shared or nil
-  local ascii = shared and shared.current() == "ascii"
-  local devicons
-  if icons_enabled and not shared then
-    local ok, provider = pcall(require, "nvim-web-devicons")
-    if ok then
-      devicons = provider
-    end
-  end
-
-  local function append(node, text, group, icon)
-    nodes[#nodes + 1] = node
-    lines[#lines + 1] = { text = text, group = group, icon = icon }
-  end
-
-  append({ path = state.root, directory = true, depth = -1 }, label(state.root), "FileToolsRoot")
+  nodes[1] = {
+    path = state.root,
+    directory = true,
+    depth = -1,
+    root = true,
+    text = label(state.root),
+    group = "FileToolsRoot",
+  }
 
   local function walk(directory, depth)
     if #nodes >= limit then
@@ -345,10 +235,15 @@ function M.refresh(state, focus_path)
       return
     end
 
-    local prefix = string.rep(indent, depth)
     local scan, err = uv.fs_scandir(directory)
     if not scan then
-      append({ path = directory, error = true, depth = depth }, prefix .. "! " .. label(err), "FileToolsError")
+      nodes[#nodes + 1] = {
+        path = directory,
+        error = true,
+        depth = depth,
+        text = string.rep(" ", config.indent * depth) .. "! " .. label(err),
+        group = "FileToolsError",
+      }
       return
     end
 
@@ -390,38 +285,9 @@ function M.refresh(state, focus_path)
         break
       end
 
-      local expanded = state.expanded[child.path]
-      local icon, icon_group
-      if icons_enabled then
-        if shared then
-          icon, icon_group = shared.get(child.directory and "directory" or "file", child.path)
-          if child.directory and expanded and icon ~= "" then
-            icon = ascii and "D" or ""
-          end
-        elseif child.directory then
-          icon = expanded and "" or ""
-          icon_group = "FileToolsDirectory"
-        elseif devicons then
-          icon, icon_group = devicons.get_icon(child.name, nil, { default = true, strict = true })
-        end
-
-        icon = icon or ""
-        icon = icon ~= "" and icon or nil
-        icon_group = icon_group or (child.link and "FileToolsSymlink" or "FileToolsFile")
-      end
-
-      child.name_col = #prefix + (icon and #icon + 1 or 0)
-      local name = label(child.name)
-      child.name_end = child.name_col + #name
-
-      append(
-        child,
-        prefix .. (icon and icon .. " " or "") .. name .. (child.link and " →" or ""),
-        child.directory and "FileToolsDirectory" or child.link and "FileToolsSymlink" or "FileToolsFile",
-        icon and { first = #prefix, last = #prefix + #icon, group = icon_group }
-      )
-
-      if child.directory and expanded then
+      child.expanded = state.expanded[child.path]
+      nodes[#nodes + 1] = child
+      if child.directory and child.expanded then
         walk(child.path, depth + 1)
       end
     end
@@ -430,7 +296,7 @@ function M.refresh(state, focus_path)
   walk(state.root, 0)
 
   if truncated then
-    append({ error = true }, "… entry limit reached; narrow the root", "FileToolsWarn")
+    nodes[#nodes + 1] = { error = true, text = "… entry limit reached; narrow the root", group = "FileToolsWarn" }
   end
 
   local row = math.min(api.nvim_win_get_cursor(state.win)[1], #nodes)
@@ -442,8 +308,8 @@ function M.refresh(state, focus_path)
   end
 
   local node = nodes[row]
-  state.nodes, state.lines = nodes, lines
-  render(state, text_width(state), row, node.name_col or 0)
+  state.nodes = nodes
+  render(state, { row })
   watch(state, directories)
   preview.update(state, node)
 end
@@ -1012,7 +878,6 @@ function M.open(opts)
     expanded = {},
     watchers = {},
     nodes = {},
-    lines = {},
     show_hidden = config.show_hidden,
     target_win = current,
   }

@@ -298,6 +298,8 @@ it.
     FileToolsWinSeparator     ui.border / ui.bg
     FileToolsError, Warn       diagnostic.error / diagnostic.warn
     FileToolsGitStaged         git.add
+    FileToolsGitAdded          git.add
+    FileToolsGitDeleted        git.delete
     FileToolsGitModified       git.change
     FileToolsGitUntracked      diagnostic.info
     FileToolsGitConflict       diagnostic.error
@@ -377,6 +379,23 @@ Successful operations emit `User FileToolsChanged`, with the event in
 `ev.data`: `kind` (`Create`, `Rename`, `Delete`), absolute `path`, optional
 `to`, `directory`, and `external` for reconciled operations. Copies emit
 `Create`.
+
+Tree rendering                                         *file-tools-tree-view*
+
+    require("file_tools.tree_view").render(win, rows, opts) draws rows in
+    an existing window. The caller owns the buffer, window, actions, and
+    row data. Named rows provide name, path, depth, and may provide id,
+    directory, expanded, link, or disclosure. Other rows supply display
+    text and may supply a highlight group or root=true. Rendering fills
+    name_col and name_end with byte columns for named rows.
+
+    opts.marks is keyed by each row's id or path. A mark provides kind
+    (added, deleted, renamed, modified, staged, untracked, or conflict),
+    and can provide badge text or a list of icon kinds. opts.git_badges
+    overrides the tree badge style, and opts.indent overrides indentation.
+    opts.cursor is an optional { row, byte_col }. Omit the column to
+    position the cursor at the filename. render() and width(win) return
+    the available text width, or nil when the window wraps.
 
 ==============================================================================
 CONFIGURATION AND CHECKS       *file-tools-reference-configuration-and-checks*
