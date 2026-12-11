@@ -5,8 +5,8 @@ local required_base_tools = "^0.1.14"
 function M.check()
   vim.health.start("file-tools.nvim")
 
-  if vim.fn.has("nvim-0.12") == 0 then
-    vim.health.error("Neovim 0.12+ is required", { "Upgrade Neovim" })
+  if vim.fn.has("nvim-0.13.0") == 0 then
+    vim.health.error("Neovim 0.13.0+ is required", { "Upgrade Neovim" })
     return
   end
 

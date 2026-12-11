@@ -1,6 +1,7 @@
 local M = {}
 
 function M.setup(opts)
+  assert(vim.fn.has("nvim-0.13.0") == 1, "file-tools.nvim requires Neovim 0.13.0+")
   require("file_tools.config").setup(opts)
   require("file_tools.commands").setup()
   require("file_tools.save_hint").setup()

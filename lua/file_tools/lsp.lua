@@ -20,7 +20,7 @@ end
 local function in_workspace(client, name)
   local roots = {}
   for _, folder in ipairs(client.workspace_folders or {}) do
-    roots[#roots + 1] = vim.uri_to_fname(folder.uri)
+    roots[#roots + 1] = vim.uri.to_fname(folder.uri)
   end
   if client.config and client.config.root_dir then
     roots[#roots + 1] = client.config.root_dir
@@ -113,8 +113,8 @@ end
 
 local function params(event)
   local file = event.kind == "Rename"
-      and { oldUri = vim.uri_from_fname(event.path), newUri = vim.uri_from_fname(event.to) }
-    or { uri = vim.uri_from_fname(event.path) }
+      and { oldUri = vim.uri.from_fname(event.path), newUri = vim.uri.from_fname(event.to) }
+    or { uri = vim.uri.from_fname(event.path) }
   return { files = { file } }
 end
 
@@ -176,7 +176,7 @@ function M.prepare(event)
           assert(not edit_item.annotationId, "LSP annotated edits require manual review")
         end
 
-        local buf = vim.uri_to_bufnr(uri)
+        local buf = vim.uri.to_buf(uri)
         vim.fn.bufload(buf)
 
         local version = document.textDocument.version

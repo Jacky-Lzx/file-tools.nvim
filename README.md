@@ -11,7 +11,7 @@ File operations, a tab-local tree and reusable path workflows.
 
 ## Requirements
 
-Neovim **0.12+** and [base-tools.nvim](https://github.com/Jacky-Lzx/base-tools.nvim) **0.1.x** (at least **0.1.14**).
+Neovim **0.13.0+** and [base-tools.nvim](https://github.com/Jacky-Lzx/base-tools.nvim) **0.1.x** (at least **0.1.14**).
 Theme, file icons and image previews have optional providers.
 
 ## Installation
