@@ -4,10 +4,11 @@ function M.setup(opts)
   require("file_tools.config").setup(opts)
   require("file_tools.commands").setup()
   require("file_tools.save_hint").setup()
+  require("file_tools.integrations.workspace").setup()
 end
 
 function M.dispose()
-  for _, name in ipairs({ "tree", "privileged", "theme", "save_hint", "commands" }) do
+  for _, name in ipairs({ "integrations.workspace", "tree", "privileged", "theme", "save_hint", "commands" }) do
     local module = package.loaded["file_tools." .. name]
     if module and module.dispose then
       module.dispose()

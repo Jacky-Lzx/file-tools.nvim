@@ -875,17 +875,17 @@ function M.open(opts)
   state = {
     tab = tab,
     root = root,
-    expanded = {},
+    expanded = vim.deepcopy(opts.expanded or {}),
     watchers = {},
     nodes = {},
-    show_hidden = config.show_hidden,
+    show_hidden = opts.show_hidden == nil and config.show_hidden or opts.show_hidden,
     target_win = current,
   }
 
   local view = split.open({
     context = context,
     enter = opts.focus ~= false,
-    config = { split = config.side, win = -1, width = config.width },
+    config = { split = config.side, win = -1, width = opts.width or config.width },
     buf_options = { name = "file-tools://tree/" .. tab, swapfile = false, undolevels = -1 },
     win_options = {
       number = false,
@@ -945,6 +945,9 @@ function M.open(opts)
     end
 
     M.refresh(state)
+    if opts.selected and path.contains(state.root, opts.selected) then
+      reveal(state, path.absolute(opts.selected))
+    end
   end)
 
   if not ok then
@@ -953,6 +956,66 @@ function M.open(opts)
   end
 
   return state
+end
+
+---Snapshot every open tree by tabpage order, including its root and expansion state.
+---@return table[]
+function M.snapshot()
+  local result = {}
+  for index, tab in ipairs(api.nvim_list_tabpages()) do
+    local state = states[tab]
+    if valid(state) then
+      local node = selected(state)
+      result[#result + 1] = {
+        tab = index,
+        root = state.root,
+        expanded = vim.deepcopy(state.expanded),
+        show_hidden = state.show_hidden,
+        selected = node and node.path or nil,
+        width = api.nvim_win_get_width(state.win),
+      }
+    end
+  end
+  return result
+end
+
+---Restore trees from a snapshot, matching entries to tabs by their saved order.
+---@param snapshot table[]
+function M.restore(snapshot)
+  if type(snapshot) ~= "table" or not vim.islist(snapshot) then
+    return
+  end
+  local current, tabs = api.nvim_get_current_tabpage(), api.nvim_list_tabpages()
+  for _, item in ipairs(snapshot) do
+    local tab = type(item) == "table" and type(item.tab) == "number" and tabs[item.tab]
+    if tab and api.nvim_tabpage_is_valid(tab) and type(item.root) == "string" then
+      local stat = uv.fs_stat(item.root)
+      if stat and stat.type == "directory" then
+        api.nvim_set_current_tabpage(tab)
+        pcall(M.open, {
+          root = item.root,
+          expanded = item.expanded,
+          show_hidden = item.show_hidden,
+          selected = item.selected,
+          width = item.width,
+          focus = false,
+        })
+      end
+    end
+  end
+  if api.nvim_tabpage_is_valid(current) then
+    api.nvim_set_current_tabpage(current)
+  end
+end
+
+function M.close_all()
+  local tabs = {}
+  for tab in pairs(states) do
+    tabs[#tabs + 1] = tab
+  end
+  for _, tab in ipairs(tabs) do
+    M.close(tab)
+  end
 end
 
 function M.close(tab)

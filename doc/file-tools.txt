@@ -91,6 +91,10 @@ TREE                                                         *file-tools-tree*
 Both gy and gY write to the unnamed and + registers. On the root row, gy
 copies ".".
 
+When workspace-tools.nvim is loaded, each tab's tree root, expanded directories
+and selected row are saved to a workspace sidecar. Manual saves reopen visible
+trees; restoring a workspace recreates them by saved tab order.
+
 Tree keymaps                                           *file-tools-tree-keymap*
 
 Set tree.keymap.bindings to override normal-mode keys in newly opened trees.

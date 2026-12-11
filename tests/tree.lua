@@ -594,4 +594,23 @@ h.test("tree renderer accepts distinct rows for the same path in a caller-owned 
   api.nvim_buf_delete(direct, { force = true })
 end)
 
+h.test("snapshot and restore preserve tree roots, expansion and selection", function()
+  local state = tree.open({ root = h.root, focus = false })
+  state.expanded[h.root .. "/src"] = true
+  tree.refresh(state, h.root .. "/src/child.lua")
+  local snapshot = tree.snapshot()
+  h.eq(1, #snapshot)
+  h.eq(h.root, snapshot[1].root)
+  h.eq(true, snapshot[1].expanded[h.root .. "/src"])
+  h.eq(h.root .. "/src/child.lua", snapshot[1].selected)
+  tree.close_all()
+  h.eq(nil, tree.state())
+  tree.restore(snapshot)
+  local restored = tree.state()
+  assert(restored, "tree was not restored")
+  h.eq(h.root, restored.root)
+  h.eq(true, restored.expanded[h.root .. "/src"])
+  tree.close_all()
+end)
+
 h.finish()
